@@ -166,7 +166,7 @@ function wear(p, name, make, at) {
   const young = baby ? 1 : mix(.80, 1, smooth(.55, .95, p.k)), dir = V(), seed = Math.random() * 9; let thr = 0, ph = 0, busy = 0, sw = 0;
   p.live((t, a, dt) => {
     dt = Math.min(.05, dt || 0); const dead = a.dead || 0, fly = (a.fly || 0) * (1 - dead), run = a.run9 || 0, want = Math.max(a.rise || 0, smooth(.35, .9, a.gape || 0) * (a.bite ? .35 : 1)) * (1 - dead); thr += (want - thr) * Math.min(1, dt * 6); busy += (fly - busy) * Math.min(1, dt * 7); ph += dt * (4 + 6.5 * busy) * (baby ? 1.5 : 1);
-    const open = clamp(Math.max((a.open || 0) * (1 - busy * .04), dead * .45, thr * .55)), T9 = thr * (1 - busy), fold = 1 - open, gust = Math.max(0, Math.sin(t * .47 + seed) - .93) * 14 * fold * (1 - run) * (1 - dead); mat.userData.u.fold9.value = fold;
+    const open = clamp(Math.max((a.open || 0) * (1 - busy * .04), dead * .45, thr * .55, (b.ajar9 || 0) * (1 - run * .35) * (1 - dead))), T9 = thr * (1 - busy), fold = 1 - open, gust = Math.max(0, Math.sin(t * .47 + seed) - .93) * 14 * fold * (1 - run) * (1 - dead); mat.userData.u.fold9.value = fold;
     // a folded wing follows the back, which bends while walking
     dir.copy(hip.position).sub(chest.position).applyQuaternion(q1.copy(chest.quaternion).invert()); const yaw = clamp(Math.atan2(-dir.x, -dir.z), -.5, .5), pit = clamp(Math.atan2(dir.y, -dir.z) - hy, -.6, .6); sw += (yaw - sw) * Math.min(1, dt * 14); yoke.rotation.set(pit * fold * .8, sw * fold * .75, 0);
     for (let n = 0; n < 2; n++) {

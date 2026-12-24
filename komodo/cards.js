@@ -1,0 +1,28 @@
+// What a card says at one glance, and what waits behind Details. The words are here, the cards themselves are made in play.js
+import { STATS, SCALE } from './rules.js';
+import { MUT } from './powers.js';
+import { In } from './input.js';
+const $ = i => document.getElementById(i);
+/* for each stat: what you will feel, which of its two numbers shows it, and its four steps in a few words */
+const PLAIN = {
+  str: ['Bite harder', 0, ['stagger what you bite', 'hunt bigger animals', 'finish off weak animals', 'every third bite is critical']],
+  spd: ['Run faster', 1, ['dash much further', 'catch your breath faster', 'your dash cuts enemies', 'dodging restores stamina']],
+  ven: ['Poison burns harder', 1, ['poison slows animals', 'your poison heals you', 'poison bursts', 'poison spreads']],
+  tou: ['Take more hits', 1, ['eagles cannot lift you', 'survive one killing blow', 'attackers get hurt too', 'tougher when nearly dead']],
+  sen: ['More critical hits', 1, ['see predators on the map', 'see power eggs on the map', 'critical from behind', 'one more power per egg']] };
+/* what a body is like, for someone who has never seen it */
+export const FEEL = { goliath: 'Hard to kill, and rams what is in its way', raptor: 'The fastest one. Pounces from far away', hydra: 'Three heads now, seven later', drake: 'Glides over danger. Its powers hit harder' };
+const one = (a, b) => a.endsWith(' m/s') ? a.slice(0, -4) : a, line = q => `<span class="num">${q[0]} <s>${one(q[1])}</s> <b>${q[2]}</b></span>`;
+/* v: points now, l: the two number pairs. The first half is the glance, the second is everything else */
+export function stat(k, v, l, mine = '') { const S = STATS[k], [feel, n, few] = PLAIN[k], i = S.m.findIndex(q => q[0] > v), nx = S.m[i], now = nx && v + 1 >= nx[0];
+  return `<span>${feel}</span>${line(l[n])}${mine}${nx ? `<em class="${now ? 'now' : ''}">${now ? 'Now' : 'At ' + nx[0]}: ${few[i]}</em>` : '<em>Every step unlocked</em>'}<span class="dt">${S.t}. ${l[1 - n][0]} ${one(l[1 - n][1])} > <b>${l[1 - n][2]}</b>${nx ? `. ${nx[1]}: ${nx[2]}` : ''}</span>`; }
+
+/* your very first life starts with the three stats that suit you. The others are one button away */
+let rest = []; export const more = () => rest.length > 0, every = () => { rest = []; };
+export function fit(l, me, first) { rest = []; if (!first || l.length < 4) return l; const s = { str: 1.6, tou: 1.4, spd: 1.2, sen: .4, ven: .2 }; for (const m of me.mut) s[SCALE[MUT[m.id][0]]] += 1; for (const k of l) { const v = me.st[k] || 0; if (STATS[k].m.some(q => q[0] === v + 1)) s[k] += 1; } if (me.hp < me.max * .5) s.tou += .6;
+  const best = [...l].sort((a, b) => s[b] - s[a]).slice(0, 3); rest = l.filter(k => !best.includes(k)); return l.filter(k => best.includes(k)); }
+
+/* details: under the card you point at or move to, or on all of them after the Details button. A panel that has just opened shows none */
+let all = 0; const paint = () => { $('pick').classList.toggle('all', !!all); $('det').textContent = (all ? 'Less' : 'Details') + (In.mode === 'kb' ? ' (Q)' : ''); };
+export const toggle = () => { all = !all; paint(); }, open = () => { $('pick').classList.remove('look'); paint(); }, key = () => ({ kb: ' (R)', pad: ' (Y)' })[In.mode] || '';
+export function init() { const p = $('pick'), look = () => p.classList.add('look'); p.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) look(); }); $('cards').addEventListener('focusin', e => { if (e.relatedTarget?.closest?.('#pick')) look(); }); $('det').onclick = toggle; }

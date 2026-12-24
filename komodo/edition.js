@@ -1,6 +1,6 @@
 // Which build this is. The demo is the same game, cut off at the second evolution.
 export const STEAM = ''; // the store page address goes here once it exists
-export const DEMO = { evolutions: 1, days: 4, eggs: 62 };
+export const DEMO = { evolutions: 1, days: 4 };
 // RELEASE is true in the build that players get: it hides the owner's edition switch and the 'keep playing' button, and EDITION alone decides what they own.
 // Never edit this line by hand: tools/build.mjs writes both into the copy it makes. The browser build is always 'demo', the desktop build 'full'.
 export const RELEASE = true, EDITION = 'full';

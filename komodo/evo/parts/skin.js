@@ -76,7 +76,7 @@ const outdo = (b, test) => { let was; return () => { if (b.parts !== was || b.pa
 
 // a young body shows its first part clearly: small, but never just a nub
 const size = k => k ** .5;
-const onBack = b => o => (o.parent === b.b.chest || o.parent === b.b.belly || o.parent === b.b.hip) && o.material.blending !== T.AdditiveBlending;
+const onBack = b => o => (o.parent === b.b.chest || o.parent === b.b.belly || o.parent === b.b.hip) && !o.material.userData.shine;
 
 /* ---------- hood: ribs around the neck with skin between them ---------- */
 const HOOD = [0, { len: .235, ribs: 11, arc: 2.15, tip: .10 }, { len: .30, ribs: 13, arc: 2.35, tip: .16 }, { len: .36, ribs: 15, arc: 2.5, tip: .24 }];
@@ -108,7 +108,7 @@ const HOODC = `float rib=vA.x,v=vA.y,a=abs(vA.z),L=max(vA.w,.01);bool out9=gl_Fr
   rgh=mix(.62,.42,w);soft=w*.7;bmp=(ve*.0012+n2*.0012)*w;ao=mix(.80,1.,smoothstep(0.,.35,v))*mix(1.,.62,vB.z*(1.-sl.y)*smoothstep(0.,.3,v));`;
 export const hood = { slot: 'crown', grow(p) {
   const b = p.b, m = coat(b, 'hood', p.c, HOODC, { side: T.DoubleSide }), sl = m.userData.sl.value, key = 'hood' + p.tier, make = () => hoodG(p.tier), one = drape(b, key, make, m), pose = (q, o, k) => { const l = q.morphTargetInfluences; l[0] = 1 - k; l[1] = k * 2 * o * (1 - o); l[2] = k * o * o; }; let o = 0;
-  let tied = 0; const tidy = outdo(b, o => o.parent === b.b.neck && o.material.blending === T.AdditiveBlending); p.live((t, a, dt) => {
+  let tied = 0; const tidy = outdo(b, o => o.parent === b.b.neck && o.material.userData.shine); p.live((t, a, dt) => {
     tidy(); const show = max(a.open || 0, a.gape * 1.25 || 0, a.rise || 0), k = size(p.k), rest = mix(.30 + .06 * sin(t * 1.4), .10 + .03 * sin(b.phase * 2), a.mv) * (1 - (a.dead || 0)); o += (max(rest, min(1, show)) - o) * min(1, dt * (show > o ? 15 : 5)); if (b.heads9 && !tied) { tied = 1; one.bind(napes(b)[0], new T.Matrix4()); } if (b.heads9 && show < .1) o = min(o, max(.14, o - dt * 2)); const buzz = o > .7 ? sin(t * 47) * .025 * (o - .7) * 3 : 0; pose(one, o + buzz, k); sl.x = o; sl.y = o;
     for (const w of b.heads9?.heads.slice(1) || []) { let h = w.hood; if (!h) { h = w.hood = drape(b, key, make, m, napes(b)[w.i]); h.o = 0; } const s = max(w.open * 1.2, a.open || 0, a.rise || 0), r = rest * (.45 + .3 * sin(t * .8 + w.ph)); h.o += (max(r, min(1, s)) - h.o) * min(1, dt * (s > h.o ? 13 : 4)); pose(h, h.o + buzz, k); }
   });

@@ -45,7 +45,7 @@ export function hide(b, genes, k = 0, c = null, path = null) { // k: 0 hatchling
   let place = 0; if (two) { const s = Object.keys(genes.line || {}).find(q => genes.line[q] === two); place = s ? SPOT[s] : two.length % 3; } u.hR.value.set(two && place === 0 ? 1 : 0, two && place === 1 ? 1 : 0, two && place === 2 ? 1 : 0, two && place ? 1 : 0); // the tip of the tail repeats what the head or the legs show
   if (two) for (let i = 0; i < 4; i++) { const w = u.hB.value[i].w; u.hB.value[i].lerp(u.hA.value[i], i < 3 ? .42 : .12).w = w; } // one animal, not two sewn together
  
-  u.hG.value.set(1, k <= 0 ? 1 : young * .9, old, step(.2, .9, k)); const g = c && a !== 'plain' ? [c.r, c.g, c.b] : SUN; u.hL.value.set(...g);
+  u.hG.value.set(1, (k <= 0 ? 1 : young * .9) * (genes.young ?? 1), old, /* a special egg shows its own skin from the first day */ step(.2, .9, k)); const g = c && a !== 'plain' ? [c.r, c.g, c.b] : SUN; u.hL.value.set(...g);
 }
 export const VERT = ['attribute vec2 hid;varying vec2 vH;', 'vH=hid;'];
 export const FRAG = {
@@ -78,4 +78,4 @@ export const FRAG = {
     kB+=(p9.x*(a.g*p8.z+b.g*p8.w)-sc*1.3-smoothstep(.2,.8,ss)*1.6+mk*.25)*am;
     kSeam=hL*p9.z*ps*smoothstep(mix(.52,.36,hG.z),.78,t)*(1.-lg*.6)*(1.+hG.z)*am;kVein=(1.-smoothstep(.36,.62,b.g))*smoothstep(-.25,.55,vr);}`,
   rough: 'roughnessFactor=mix(roughnessFactor,clamp(kRo+(.5-kH)*.12,.08,1.),hG.x);',
-  glow: 'totalEmissiveRadiance+=kSeam*(.85+.45*sin(kTime*1.7-vR.z*4.));' };
+  glow: 'totalEmissiveRadiance+=kSeam*(.85+.45*sin(kTime*1.7-vR.z*4.));if(hG.z>1.)totalEmissiveRadiance+=hL*(hG.z-1.)*kVein*kVein*(.75+.35*sin(kTime*2.3+vR.z*7.))*1.3;' }; // hG.z over 1: Elder II to V, see years.js

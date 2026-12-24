@@ -1,0 +1,50 @@
+// What stays behind a body that moves: dust from every foot, a fan of it in a hard turn, wind along the flanks, rings on the water, grass that lies down and gets up again.
+import * as T from 'three';
+import { U, SUN } from './engine.js';
+import { height, wet, soil, tall, clamp, mix, smooth, rnd, LAND, POND, HUNT } from './island.js';
+import * as DS from './dust.js';
+const { sin, cos, abs, min, max, hypot: hyp, exp, atan2 } = Math, NR = 40, V0 = new T.Vector3(), old = [];
+let G, me, M, at, bt, ri = 0, now = 0, yaw = 0, sp = 0, was = {}, turnT = 0, ripT = 0, tx, tz, wind = null, px = 0, pz = 0, run = 0, gone = 0;
+/* how much the ground gives: sand, bare earth and snow a lot, grass little, rock hardly any */
+const loose = (x, z) => { const [s, r, t, d] = soil(x, z); return clamp(.42 + .5 * s + .6 * d + .55 * LAND.b.snow - .3 * t - .45 * r, .12, 1); };
+const level = (x, z) => hyp(x - POND.x, z - POND.z) < POND.r + 5 ? POND.y : 0;
+/* a ring that runs out over the water. r0 to r1 in metres, life in seconds. Rings that lie on each other get weaker, so many never make a plate of light */
+export function ripple(x, z, r0, r1, life, k = 1) { if (wet(x, z) < .03) return; let c = 0; for (let i = 0; i < NR; i++) { const u = (now - at.getW(i)) / bt.getZ(i); if (u >= 0 && u < 1) c += bt.getW(i) * (1 - u) * max(0, 1 - hyp(at.getX(i) - x, at.getZ(i) - z) / max(r1, bt.getY(i))); } k /= 1 + .8 * c; ri = (ri + 1) % NR; at.setXYZW(ri, x, level(x, z) + .035, z, now); bt.setXYZW(ri, r0, r1, life, k); at.needsUpdate = bt.needsUpdate = true; }
+export function init(g) {
+  G = g; me = g.me; const q = new T.InstancedBufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1], 3)); at = new T.InstancedBufferAttribute(new Float32Array(NR * 4).fill(-99), 4); bt = new T.InstancedBufferAttribute(new Float32Array(NR * 4).fill(.01), 4); for (const [n, b] of [['a', at], ['b', bt]]) q.setAttribute(n, b.setUsage(T.DynamicDrawUsage)); q.instanceCount = NR;
+  M = new T.Mesh(q, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { now: { value: 0 }, li: DS.LI, ls: DS.LS, sun: { value: SUN }, farMap: U.farMap, farMat: U.farMat, farOn: U.farOn },
+    vertexShader: 'attribute vec4 a,b;varying vec2 p;varying vec2 k;varying vec3 q;uniform float now,farOn;uniform mat4 farMat;void main(){float u=(now-a.w)/b.z;p=position.xz;k=vec2(u,b.w);float r=mix(b.x,b.y,1.-(1.-u)*(1.-u))*1.15;q=(farMat*vec4(a.xyz+position*r+vec3(0.,.1,0.),1.)).xyz*.5+.5;gl_Position=u<0.||u>1.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(a.xyz+position*r,1.);}',
+    fragmentShader: 'varying vec2 p;varying vec2 k;varying vec3 q;uniform vec3 li,ls,sun;uniform sampler2D farMap;uniform float farOn;float lt(vec2 o){return step(q.z-.001,texture2D(farMap,q.xy+o/4096.).r);}void main(){float d=length(p)*1.15,u=k.x;if(d>1.15)discard;float w=mix(.10,.055,u),e=(d-.92)/w,i=(d-.92+w*2.6)/(w*.9),n=.72+.28*sin(atan(p.y,p.x)*5.+u*3.+k.y*9.),top=exp(-e*e)*n+.45*exp(-i*i),low=exp(-(e+1.5)*(e+1.5))*.6,f=k.y*smoothstep(0.,.12,u)*(1.-u)*(1.-u);float s=.62+.38*dot(p/max(d,.01),normalize(sun.xz));float sh=farOn>.5&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?(lt(vec2(-.6,-.6))+lt(vec2(.6,-.6))+lt(vec2(-.6,.6))+lt(vec2(.6,.6)))*.25:1.;vec3 c=mix(ls,li,sh)*vec3(.80,.90,.95)*(.35+1.1*s);gl_FragColor=vec4(c*top*f*1.5,min(1.,(top*.55+low*.80)*f));}' })); M.frustumCulled = false; M.renderOrder = 3; G.E.scene.add(M);
+}
+export function reset() { old.length = 0; was = {}; tx = undefined; wind = null; for (const v of HUNT.kT.value) v.set(0, 0, 0, 0); }
+const kick = (x, z, n, S, vx, vz, o = 1) => { const k = loose(x, z); if (n >= 1 || rnd() < n * (.4 + k)) DS.puff(x, z, max(2, (n * 2) | 0), { size: (.10 + .74 * S) * mix(.65, 1.15, k) * o, s: .16 * S, v: .3 + .28 * S, dx: vx, dz: vz, l: mix(1.0, 1.7, k), pale: 1, kind: DS.HAZE }); };
+/* two or three thin lines of air that hang where the flanks went past. They fade by themselves as soon as nobody moves them on (keep) */
+function lines(S, w) {
+  const f = sin(me.yaw), g = cos(me.yaw), L = DS.LI.value, m = .16 / max(.25, (L.x + L.y + L.z) / 3), c = [L.x * m, L.y * m, L.z * m];
+  if (!wind || wind[0].t <= 0) wind = [[-.40, .62], [.40, .62]].map(([a, h]) => G.fx.ribbon([], c, (.010 + .010 * S), .22, { k: .20, a9: a * w, h9: h, up: r => { if (r.keep-- > 0) r.t = r.d; } }));
+  for (const l of wind) { l.keep = 2; l.pts.push(new T.Vector3(me.pos.x + g * l.a9 * S - f * .35 * S, me.pos.y + l.h9 * S, me.pos.z - f * l.a9 * S - g * .35 * S)); while (l.pts.length > 3 && l.pts[0].distanceTo(l.pts[l.pts.length - 1]) > (1.1 + .5 * w) * S) l.pts.shift(); }
+}
+export function step(dt) {
+  now += dt; M.material.uniforms.now.value = now; const body = G.body(), S = me.size, x = me.pos.x, z = me.pos.z, f = sin(me.yaw), g = cos(me.yaw), w = wet(x, z), v = me.speed, on = G.playing() && body.g.visible, air = me.air > .3 || me.up > 0, T0 = HUNT.kT.value;
+  let r = (me.yaw - yaw) % 6.2832; if (r > 3.1416) r -= 6.2832; if (r < -3.1416) r += 6.2832; r /= max(dt, .001); const slow = (sp - v) / max(dt, .001); yaw = me.yaw; sp = v; if (dt > 0) { const d = min(hyp(x - px, z - pz), 20 * dt); gone += d; run += (d / dt - run) * (1 - exp(-dt * 12)); } px = x; pz = z; // run: how fast it really goes. At the edge of deep water it swims on the spot, but me.speed says 4
+  // the grass: where the body was in the last second and a half
+  if (old.length && hyp(old[0][0] - x, old[0][1] - z) > 3) old.length = 0; if (!old.length || now - old[0][2] > .09) { old.unshift([x, z, now, clamp(v / 6) * (air || w > .2 ? 0 : 1)]); if (old.length > 18) old.pop(); }
+  for (let i = 0; i < 3; i++) { const q = i ? old[min(old.length - 1, [0, 5, 14][i])] : [x, z, now, old[0][3]]; T0[i].set(q[0], q[1], q[3] * max(0, 1 - (now - q[2]) / 1.55), S); }
+  if (!on) wind = null; if (!on || dt <= 0) return;
+  // feet
+  const s = body.fs9; if (s && !air && s.w > .3) for (const L of s.l) { const down = L.u >= 1 && L.tr9 < 1; L.tr9 = L.u; if (!down || v < .6) continue; const lw = wet(L.x, L.z); if (lw > .02) { if (run < .6) continue; ripple(L.x, L.z, .08 * S, (.55 + .10 * v) * S, .9, .8); DS.puff(L.x, L.z, v > 4 ? 4 : 2, { size: .30 + .32 * S, s: .12 * S, v: .5 + .22 * v, dx: f * v * .15, dz: g * v * .15 }); } else if (v > 3.6) { const o = (L.x - x) * g - (L.z - z) * f > 0 ? 1 : -1, b = .10 * v; kick(L.x, L.z, .8, S, -f * b + g * o * .5, -g * b - f * o * .5); } }
+  // a hard turn throws it outwards, a sudden stop forwards
+  if (!air && w < .02 && (turnT -= dt) < 0) { if (abs(r) > 1.6 && v > 3.4) { turnT = .045; const o = r > 0 ? -1 : 1, k = min(1, abs(r) / 3.6); kick(x - f * .30 * S + g * o * .34 * S, z - g * .30 * S - f * o * .34 * S, 1, S, g * o * 2.6 * k + f * v * .25, -f * o * 2.6 * k + g * v * .25, .8 + .4 * k); } else if (slow > 13 && v > 1.6) { turnT = .05; const o = rnd() > .5 ? 1 : -1; kick(x + f * .30 * S + g * o * .28 * S, z + g * .30 * S - f * o * .28 * S, 1, S, f * v * .5 + g * o * .8, g * v * .5 - f * o * .8); } }
+  // the start of a dash, a leap or a flight, and coming down from it
+  const fast = me.dash > 0 || me.leap || me.glide > 0, dash = me.dash > 0 && !was.dash, up = (me.glide > 0 || me.leap) && !was.up, down = !(me.glide > 0 || me.leap) && was.up; if (dash && !(w > .02)) for (let i = 0; i < 6; i++) { const o = (i / 5 - .5) * 1.5, a = f * cos(o) + g * sin(o), b = g * cos(o) - f * sin(o); kick(x - a * .30 * S, z - b * .30 * S, 1, S, -a * (2.2 + S), -b * (2.2 + S), 1.05); }
+  if (up || down && me.path === 'drake') { DS.puff(x, z, up ? 16 : 10, { out: .55 * S, v: (up ? 4.2 : 2.8) * S + 1, size: .22 + .80 * S, l: 1.5, kind: w > .02 ? undefined : DS.HAZE, pale: 1 }); if (w > .02) ripple(x, z, .4 * S, 3 * S, 1.3); } if (dash && w > .02) { ripple(x, z, .3 * S, 2.2 * S, 1.1, 1.2); DS.puff(x, z, 10, { size: .4 + .4 * S, s: .3 * S, v: 2.2, dx: -f * 1.5, dz: -g * 1.5 }); }
+  was.dash = me.dash > 0; was.up = me.glide > 0 || !!me.leap; if (fast) lines(S, me.glide > 0 ? 2.3 : 1); else wind = null;
+  // the wake: rings that overlap make the V by themselves
+  ripT -= dt; if (w > .10 && (ripT < 0 || gone > .35 + .6 * S)) { const go = clamp(run / 3); ripT = 1.3; gone = 0; ripple(x + f * .55 * S * go, z + g * .55 * S * go, .22 * S, mix(.9, 1.55, go) * S + .3, mix(1.5, 1.9, go), mix(.35, 1, go)); if (run > 2 && w > .3 * S) for (const o of [-1, 1]) DS.puff(x + g * o * .30 * S + f * .3 * S, z - f * o * .30 * S + g * .3 * S, 1, { size: .20 + .26 * S, s: .05, v: .5, dx: g * o * .9 + f * v * .5, dz: -f * o * .9 + g * v * .5 }); }
+  // the tail sweeps the ground: everything loose goes the way it goes
+  if (me.whip > .06 && me.whip < .44) { const e = body.b.t5.getWorldPosition(V0), a = atan2(e.x - x, e.z - z); if (tx !== undefined) { const d = hyp(e.x - tx, e.z - tz), n = min(4, Math.ceil(d / (.42 * S))); for (let i = 0; i < n; i++) { const u = (i + rnd(1)) / n, X = mix(tx, e.x, u), Z = mix(tz, e.z, u), q = d / max(dt, .001) * .16, vx = (e.x - tx) / max(d, .01) * q + sin(a) * 1.3, vz = (e.z - tz) / max(d, .01) * q + cos(a) * 1.3; if (wet(X, Z) > .02) { DS.puff(X, Z, 2, { size: .3 + .3 * S, s: .1, v: 1.6, dx: vx, dz: vz }); if (!i) ripple(X, Z, .2 * S, 1.3 * S, 1); } else kick(X, Z, 1, S, vx, vz, .95); } if (rnd() < dt * 26 && loose(e.x, e.z) > .5) DS.chips(e.x, height(e.x, e.z), e.z, 1, { v: .8, up: 2, dx: (e.x - tx) / max(dt, .001) * .12, dz: (e.z - tz) / max(dt, .001) * .12, size: .02 + .02 * S, r: .05 }); } tx = e.x; tz = e.z; } else tx = undefined;
+}
+/* a tail strike presses the grass round you flat for a moment */
+export const wide = () => me.whip > 0 ? 1 + 1.5 * smooth(.46, .34, me.whip) * smooth(0, .14, me.whip) : 1;
+/* the colour of the band that a tail leaves: the power, but in the light of this place */
+export const band = c => { const L = DS.LI.value, m = .75 / max(.2, L.x, L.y, L.z); return [0, 1, 2].map(i => mix(c[i], .9, .45) * L.getComponent(i) * m); };

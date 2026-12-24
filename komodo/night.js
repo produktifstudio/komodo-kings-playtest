@@ -1,0 +1,8 @@
+// The light of lava and crystals on the ground at night. The last picture pass (engine.js, the line with night>.003) turns every dim colour towards blue and grey, so a dim orange came out pink.
+// undo9() asks the other way round: which light must be added, so that T is what is left after that pass? Some of it is less than nothing in blue, which the picture can hold.
+// If the numbers of that line change (.42 colour that stays, .2352 .3472 .616 the tint, 1.6 where bright light begins to keep its colour), change them here too.
+export const UNDO = `vec3 undo9(vec3 T,float n){const vec3 D=vec3(.2352,.3472,.616),w=vec3(.2126,.7152,.0722);vec3 a=1.-n+.42*n*D;float L=dot(w,T/a)/(1.+.58*n*dot(w,D/a));vec3 c=(T-n*.58*D*L)/a;
+  float m=max(c.r,max(c.g,c.b))/1.55;return c/sqrt(1.+m*m);}`; // it never gets so bright that the other half of that pass takes over
+/* g: the light at this spot (GLOW in island.js), k: 1 in a crack that glows. Until the evening it is only a warm shine, the colours of the night begin after that */
+export const POOL = `{vec3 g=vGl.rgb*vGl.rgb;if(g.r+g.g+g.b>.0004){vec3 x9=g*(diffuseColor.rgb*2.2+.02)*(1.+3.*kC);float l9=dot(vGl.rgb,vec3(.21,.72,.07));vec3 e9=x9*(.10+(6.-4.*l9+2.6*max(0.,vGl.r-vGl.b))*n9);
+  float k9=smoothstep(.5,.92,n9)*smoothstep(-.05,.25,g.r-g.b);if(k9>0.){vec3 t9=g*(mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.45)*2.6+.03)*(1.+3.*kC);t9.g+=.17*max(0.,t9.r-t9.b);e9=mix(e9,undo9(t9*2.9,n9)*(1.-smoothstep(.04,.30,kL)),k9);}totalEmissiveRadiance+=e9;}}`; // red ground would turn every light red: at night the ground only half colours it. Blue and purple light stays as it is, the night does it no harm. Lava (kL) shines by itself

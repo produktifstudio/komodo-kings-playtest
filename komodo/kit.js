@@ -51,7 +51,8 @@ const ARRAYS = ['p', 'nor', 'c', 'si', 'sw', 'i', 'uv'];
 // the skin patterns of the evolutions
 const marks = async () => { const r = await get('komodo/evo/hide.webp'); paint(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); bump(); };
 export async function beasts() {
-  const [J, M] = await Promise.all([sculpted('komodo/beasts.bin'), json('komodo/models.json'), marks(), necks()]), d = (s, A) => new A(typeof s === 'string' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : s); // models.json still carries text
+  const [J, M, H] = await Promise.all([sculpted('komodo/beasts.bin'), json('komodo/models.json'), /models=old/.test(location.search) ? {} : sculpted('komodo/herd.bin'), marks(), necks()]), d = (s, A) => new A(typeof s === 'string' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : s); // models.json still carries text
+  for (const k in H) { H[k].herd = 1; J[k] = H[k]; } // the herd of tools/sculpt/herd takes the place of the first shapes
   // the scanned komodo and tiger take the place of the sculpted ones, which stay as komodo0 and tiger0 (?models=old swaps them back)
   const old = /models=old/.test(location.search); await Promise.all(Object.keys(M).map(async k => { const m = M[k], u = 'assets/m_' + m.tex; J[old ? k : k + '0'] = J[k]; J[old ? k + '1' : k] = m; [m.map, m.nmap] = await Promise.all([pic(u + '_d.webp', { scan: 1, color: 1 }), pic(u + '_n.webp', { scan: 1 })]); }));
   for (const k in J) {

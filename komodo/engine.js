@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const SUN = new T.Vector3(-.70, .345, -.665).normalize();
 const v6 = [[.46, .47, .60], [1.62, .80, .33], [.27, .38, .63], [.80, .56, .46], [.085, .185, .43], [1, .52, .20]].map(q => new T.Vector3(...q));
-export const U = { sky: { value: v6 }, cloud: { value: 1 }, gnd: { value: new T.Vector3(.34, .235, .14) }, time: { value: 0 }, sun: { value: SUN }, farMap: { value: null }, farMat: { value: new T.Matrix4() }, farOn: { value: 0 }, me: { value: new T.Vector4(0, 0, 0, 1) }, wind: { value: 1 }, night: { value: 0 }, lens: { value: new T.Vector4(.4, 2, 1.75, 0) }, aim: { value: new T.Vector4(0, 0, -1, 0) }, rock: { value: Array.from({ length: 6 }, () => new T.Vector4(0, -999, 0, 1)) }, rocks: { value: 0 }, fl: { value: [new T.Vector4(), new T.Vector4()] }, flc: { value: [new T.Vector3(), new T.Vector3()] } };
+export const U = { sky: { value: v6 }, cloud: { value: 1 }, gnd: { value: new T.Vector3(.34, .235, .14) }, time: { value: 0 }, sun: { value: SUN }, farMap: { value: null }, farMat: { value: new T.Matrix4() }, farOn: { value: 0 }, me: { value: new T.Vector4(0, 0, 0, 1) }, wind: { value: 1 }, rain: { value: 0 }, clear: { value: 0 }, haze: { value: 0 }, night: { value: 0 }, lens: { value: new T.Vector4(.4, 2, 1.75, 0) }, aim: { value: new T.Vector4(0, 0, -1, 0) }, foe: { value: new T.Vector4(0, 0, -1, 0) }, own: { value: 1 }, rock: { value: Array.from({ length: 6 }, () => new T.Vector4(0, -999, 0, 1)) }, rocks: { value: 0 }, fl: { value: [new T.Vector4(), new T.Vector4()] }, flc: { value: [new T.Vector3(), new T.Vector3()] }, s0: { value: null }, d0: { value: null }, s1: { value: null }, d1: { value: null }, sw: { value: new T.Vector4(0, 0, 18, 0) } }; // the last five: the marks on the ground, see scars.js
 
 export const SKY = `
   uniform vec3 kS[6];
@@ -15,13 +15,13 @@ export const SKY = `
 const C = T.ShaderChunk;
 C.fog_pars_fragment = `
   #ifdef USE_FOG
-  uniform float fogDensity;uniform vec3 fogColor;uniform vec3 kSun;
+  uniform float fogDensity,kClear;uniform vec3 fogColor;uniform vec3 kSun;
   ${SKY}
   #endif`;
 C.fog_pars_vertex = ''; C.fog_vertex = '';
 C.fog_fragment = `
   #ifdef USE_FOG
-  { vec3 fw=transpose(mat3(viewMatrix))*(-vViewPosition);float fd=length(fw);vec3 fd3=fw/max(fd,1e-3);float wy=cameraPosition.y+fw.y;
+  { vec3 fw=transpose(mat3(viewMatrix))*(-vViewPosition);float fd=length(fw);vec3 fd3=fw/max(fd,1e-3);fd=max(fd-kClear,0.);float wy=cameraPosition.y+fw.y;
     float fa=1.-exp(-fd*fogDensity*(.4+.6*exp(-max(wy,0.)*.045)));fd3.y=abs(fd3.y)*.3+.015;
     gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(normalize(fd3),kSun)*.88,fa); }
   #endif`;
@@ -34,18 +34,18 @@ const FAR = `
     vec2 sz=vec2(textureSize(farMap,0));vec2 t=p.xy*sz-.5,i=floor(t),f=t-i;float s=0.;
     float a[9];for(int y=0;y<3;y++)for(int x=0;x<3;x++)a[y*3+x]=step(p.z-.0009,texelFetch(farMap,ivec2(i)+ivec2(x,y),0).r);
     vec4 r=vec4(a[0]+a[1]+a[3]+a[4],a[1]+a[2]+a[4]+a[5],a[3]+a[4]+a[6]+a[7],a[4]+a[5]+a[7]+a[8])*.25;return mix(mix(r.x,r.y,f.x),mix(r.z,r.w,f.x),f.y);}`;
-/* what comes too close to the lens fades, see lens.js. The ground and the grass do not */
+/* what comes too close to the lens fades, see lens.js. The ground and the grass do not. LOW: a stump, too low to hide anything */
 const BARE = new Set(['land', 'lawn', 'hills']), PLANT = new Set(['leaf', 'bark', 'bush', 'palm']), soft = (k, mist) => BARE.has(k) ? '' : `
     if(kLens.w>.5){vec3 p9=-vViewPosition;float l9=length(p9),t9=clamp(dot(p9,kAim.xyz)/dot(kAim.xyz,kAim.xyz),0.,1.),d9=length(p9-kAim.xyz*t9),a9=1.;
-    ${k === 'stone' ? 'a9=vMist*smoothstep(kLens.x*.35,kLens.x,l9);' : PLANT.has(k) ? 'a9=smoothstep(kLens.y*.5,kLens.y,l9);if(kAim.w>0.&&t9>0.&&t9<.999)a9*=smoothstep(.45,1.,d9/(kAim.w*mix(.55,1.,t9)));' : 'a9=smoothstep(kLens.z*.58,kLens.z,l9);'}${mist ? 'a9=min(a9,see9(kMist));' : ''}
+    ${k === 'stone' ? 'a9=vMist*smoothstep(kLens.x*.35,kLens.x,l9);' : PLANT.has(k) ? '\n#ifdef LOW\na9=smoothstep(kLens.z*.4,kLens.z*.7,l9);\n#else\na9=smoothstep(kLens.y*.5,kLens.y,l9);if(kAim.w>0.&&t9>0.&&t9<.999)a9*=smoothstep(.45,1.,d9/(kAim.w*mix(.55,1.,t9)));\n#endif\n' : 'a9=smoothstep(kLens.z*.58,kLens.z,l9);'}${mist ? 'a9=min(a9,see9(kMist));' : ''}
     if(a9<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=a9)discard;}`;
-// how solid an animal is here. s: 1 solid, 0 gone, 1 to 2: a window round you, in what stands between you and the lens
-const HOLE = 'float see9(float s){if(s<=1.||kLens.w<.5)return s;vec3 p=-vViewPosition;float t=clamp(dot(p,kAim.xyz)/dot(kAim.xyz,kAim.xyz),0.,1.),r=kAim.w*1.8*mix(.25,1.,t);return mix(1.,max(smoothstep(.55,1.15,length(p-kAim.xyz*t)/r),smoothstep(.95,1.,t)),s-1.);}';
+// how solid an animal is here. s: 1 solid, 0 gone, 1 to 2: a window round you, in what stands between you and the lens. Above 3: your own body, the window is round the animal you fight (pane in aside.js). U.own is the same number for the plates, which all bodies share
+const HOLE = 'float see9(float s){if(s<=1.||kLens.w<.5)return s;vec4 A=kAim;if(s>=3.){A=kFoe;s-=2.;}vec3 p=-vViewPosition;float t=clamp(dot(p,A.xyz)/dot(A.xyz,A.xyz),0.,1.),r=A.w*1.8*mix(.25,1.,t);return mix(1.,max(smoothstep(.55,1.15,length(p-A.xyz*t)/r),smoothstep(.95,1.,t)),s-1.);}';
 export function lit(m, patch, leafy = 0) {
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    Object.assign(s.uniforms, { kS: U.sky, kSun: U.sun, farMap: U.farMap, farMat: U.farMat, farOn: U.farOn, kTime: U.time, kMe: U.me, kFl: U.fl, kFc: U.flc, kLens: U.lens, kAim: U.aim, kRock: U.rock, kRocks: U.rocks, ...(m.userData.mist ? { kMist: m.userData.mist } : {}) }); // userData.mist: a number of its own, 1 solid to 0 gone
-    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + soft(m.userData.key, m.userData.mist)).replace('#include <common>', '#include <common>\nuniform vec4 kLens,kAim;' + (m.userData.mist ? 'uniform float kMist;' : '') + (BARE.has(m.userData.key) || PLANT.has(m.userData.key) || m.userData.key === 'stone' ? '' : HOLE) + (m.userData.key === 'stone' ? 'varying float vMist;' : ''));
+    Object.assign(s.uniforms, { kS: U.sky, kSun: U.sun, farMap: U.farMap, farMat: U.farMat, farOn: U.farOn, kTime: U.time, kClear: U.clear, kMe: U.me, kFl: U.fl, kFc: U.flc, kLens: U.lens, kAim: U.aim, kFoe: U.foe, kRock: U.rock, kRocks: U.rocks, ...(m.userData.mist ? { kMist: m.userData.mist } : m.userData.key === 'hard' ? { kMist: U.own } : {}) }); // userData.mist: a number of its own, 1 solid to 0 gone
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + soft(m.userData.key, m.userData.mist || m.userData.key === 'hard')).replace('#include <common>', '#include <common>\nuniform vec4 kLens,kAim,kFoe;' + (m.userData.mist || m.userData.key === 'hard' ? 'uniform float kMist;' : '') + (BARE.has(m.userData.key) || PLANT.has(m.userData.key) || m.userData.key === 'stone' ? '' : HOLE) + (m.userData.key === 'stone' ? 'varying float vMist;' : ''));
     if (m.userData.key === 'stone') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 kRock[6];uniform int kRocks;varying float vMist;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMist=1.;for(int i=0;i<kRocks;i++)if(distance(instanceMatrix[3].xyz,kRock[i].xyz)<.02)vMist=kRock[i].w;'); // one boulder out of many, known by where it stands
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if(kFl[0].w+kFl[1].w>0.){vec3 pw=cameraPosition+transpose(mat3(viewMatrix))*(-vViewPosition);for(int i=0;i<2;i++)if(kFl[i].w>0.){vec3 d=kFl[i].xyz-pw;float l2=dot(d,d);if(l2<300.){float w=max(dot(normal,normalize((viewMatrix*vec4(d,0.)).xyz)),0.)*.75+.25;reflectedLight.directDiffuse+=kFc[i]*diffuseColor.rgb*w*kFl[i].w/(1.2+l2)*(1.-l2/300.);}}}`);
@@ -58,6 +58,9 @@ export function lit(m, patch, leafy = 0) {
   m.customProgramCacheKey = () => (patch ? patch.toString() : '') + leafy + (m.userData.key || '') + (m.userData.mist ? '~' : '');
   return m;
 }
+
+/* Light that is added on top of the picture. It says in the spare channel (alpha, 1 everywhere else) how much light it adds, so that the night colours leave it alone. For materials that add: use this instead of AdditiveBlending */
+export const shine = m => { Object.assign(m, { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor }); m.userData.shine = 1; if (!m.isShaderMaterial) m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb*=gl_FragColor.a;gl_FragColor.a=.333*max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));'); }; return m; };
 
 /* small helpers for full-screen passes */
 const quad = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))); quad.frustumCulled = false;
@@ -72,7 +75,7 @@ export class Engine {
     this.scene = new T.Scene(); this.scene.fog = new T.FogExp2(0xffffff, .0030); this.cam = new T.PerspectiveCamera(58, 1, .12, 3000);
     const s = this.sun = new T.DirectionalLight(0xffb673, 7.2); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 200 }); s.shadow.bias = -.0003; s.shadow.normalBias = .035; s.shadow.radius = 2;
     this.scene.add(s, s.target); this.ratio = Math.min(devicePixelRatio || 1, 1.5); this.high = true;
-    this.fx = { frenzy: 0, hurt: 0, blur: 0, fade: 1, sat: 1, night: 0, tone: [1, 1, 1], flash: 0 };
+    this.fx = { frenzy: 0, hurt: 0, blur: 0, fade: 1, sat: 1, night: 0, tone: [1, 1, 1], flash: 0, peril: 0, wide: 0 };
     this.build(); this.size(); let rs; addEventListener('resize', () => { this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); clearTimeout(rs); rs = setTimeout(() => this.size(), 120); });
   }
   air(b) { // the sky, sun and haze of one kind of island
@@ -90,12 +93,22 @@ export class Engine {
     })); d.frustumCulled = false; d.renderOrder = -5; this.scene.add(d);
   }
   /* one big shadow picture of everything that never moves */
+  shade(o) { const l = this.shades ||= new Map(), k = o.alphaTest > 0 ? o.map : 0; let m = l.get(k); if (!m) { m = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }); if (k) { m.map = k; m.alphaTest = .4; m.colorWrite = true; } l.set(k, m); } return m; } // kept, so that its shader is too
   bakeShadow(meshes, span) {
     const el = SUN.y, up = Math.max(span * .72, (span * el + 50 * Math.sqrt(1 - el * el)) * 1.1), S = 4096, m = this.far ||= new T.WebGLRenderTarget(S, S, { depthTexture: new T.DepthTexture(S, S, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter }), sc = new T.Scene(), c = new T.OrthographicCamera(-span, span, up, -up, 1, 520);
     m.depthTexture.minFilter = m.depthTexture.magFilter = T.NearestFilter; c.position.copy(SUN).multiplyScalar(260); c.lookAt(0, 0, 0); c.updateMatrixWorld(); c.updateProjectionMatrix();
-    for (const q of meshes) { const mm = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }); const o = q.material; if (o.alphaTest > 0) { mm.map = o.map; mm.alphaTest = .4; mm.colorWrite = true; } const k = q.isInstancedMesh ? new T.InstancedMesh(q.geometry, mm, q.count) : new T.Mesh(q.geometry, mm); if (q.isInstancedMesh) k.instanceMatrix = q.instanceMatrix; else { q.updateMatrixWorld(); k.matrixAutoUpdate = false; k.matrix.copy(q.matrixWorld); } k.frustumCulled = false; sc.add(k); }
-    this.R.setRenderTarget(m); this.R.clear(); this.R.render(sc, c); this.R.setRenderTarget(null); for (const k of sc.children) { k.material.dispose(); k.dispose?.(); }
+    for (const q of meshes) { const mm = this.shade(q.material); const k = q.isInstancedMesh ? new T.InstancedMesh(q.geometry, mm, q.count) : new T.Mesh(q.geometry, mm); if (q.isInstancedMesh) k.instanceMatrix = q.instanceMatrix.clone(); else { q.updateMatrixWorld(); k.matrixAutoUpdate = false; k.matrix.copy(q.matrixWorld); } k.frustumCulled = false; sc.add(k); }
+    if (this.gone) this.gone.length = 0; this.farCam = c; m.scissorTest = false; this.R.setRenderTarget(m); this.R.clear(); this.R.render(sc, c); this.R.setRenderTarget(null); for (const k of sc.children) k.dispose?.();
     U.farMap.value = m.depthTexture; U.farMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.farOn.value = 1;
+  }
+  /* something that stood here is gone: draw only that part of the shadow picture again, with only what can fall on it. Waits a moment so that things that break together share one go */
+  unshade(meshes, x, z, h, r) { const q = this.gone ||= []; q.push([x, z, h, r]); this.goneOf = meshes; if (q.length === 1) this.goneT = 3; }
+  mend() {
+    if (!this.gone?.length || !this.far || --this.goneT > 0) return; const m = this.far, S = m.width, M = U.farMat.value, v = V3(), b = [9, 9, -9, -9]; for (const [x, z, h, r] of this.gone.splice(0)) for (let i = 0; i < 8; i++) { v.set(x + (i & 1 ? r : -r), h9(x, z) + (i & 2 ? h : -1), z + (i & 4 ? r : -r)).applyMatrix4(M); b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.max(b[2], v.x); b[3] = Math.max(b[3], v.y); }
+    const P = this.mends ||= new Map(), sc = this.mendS ||= new T.Scene(), c = this.farCam, sx = Math.hypot(M.elements[0], M.elements[4], M.elements[8]), sy = Math.hypot(M.elements[1], M.elements[5], M.elements[9]), im = new T.Matrix4(); sc.matrixWorldAutoUpdate = false; for (const k of sc.children) k.visible = false; if (P.size > this.goneOf.length + 4) { const on = new Set(this.goneOf.map(q => q.geometry)); for (const [q, k] of P) if (!on.has(k.geometry)) { sc.remove(k); k.dispose?.(); P.delete(q); } }
+    for (const q of this.goneOf) { const g = q.geometry, o = q.material, key = g.uuid + (o.alphaTest > 0 ? 'a' : ''); let k = P.get(key); if (!k) { const mm = this.shade(o); k = q.isInstancedMesh ? new T.InstancedMesh(g, mm, 96) : new T.Mesh(g, mm); k.frustumCulled = false; k.matrixAutoUpdate = false; P.set(key, k); sc.add(k); }
+      if (!q.isInstancedMesh) { k.visible = true; continue; } if (!g.boundingSphere) g.computeBoundingSphere(); const R0 = g.boundingSphere.radius + g.boundingSphere.center.length(), A = q.instanceMatrix.array; let n = 0; for (let i = 0; i < q.count && n < 96; i++) { const e = i * 16, s = Math.hypot(A[e], A[e + 1], A[e + 2]) * R0 * 1.1; if (!s) continue; v.set(A[e + 12], A[e + 13], A[e + 14]).applyMatrix4(M); if (v.x + s * sx < b[0] || v.x - s * sx > b[2] || v.y + s * sy < b[1] || v.y - s * sy > b[3]) continue; k.setMatrixAt(n++, im.fromArray(A, e)); } k.count = n; k.visible = n > 0; k.instanceMatrix.needsUpdate = true; }
+    const X = Math.max(0, Math.floor((b[0] * .5 + .5) * S) - 2), Y = Math.max(0, Math.floor((b[1] * .5 + .5) * S) - 2), W = Math.min(S, Math.ceil((b[2] * .5 + .5) * S) + 2) - X, H = Math.min(S, Math.ceil((b[3] * .5 + .5) * S) + 2) - Y; if (W <= 0 || H <= 0) return; m.scissorTest = true; m.scissor.set(X, Y, W, H); const a = this.R.shadowMap.autoUpdate; this.R.shadowMap.autoUpdate = false; this.R.setRenderTarget(m); this.R.render(sc, c); this.R.setRenderTarget(null); this.R.shadowMap.autoUpdate = a; m.scissorTest = false;
   }
   build() {
     const N = { value: null }, res = this.res = { value: new T.Vector2() }, ip = { value: new T.Matrix4() }, pr = { value: new T.Matrix4() }; this.ip = ip; this.pr = pr;
@@ -111,16 +124,16 @@ export class Engine {
       ray: pass({ t: N, dep: { value: null }, sp: { value: new T.Vector3() }, asp: { value: 1 }, first: { value: 1 }, len: { value: 1 } }, `uniform sampler2D t,dep;uniform vec3 sp;uniform float asp,first,len;float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
         vec3 g(vec2 u){if(first<.5)return texture2D(t,u).rgb;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.);float s=step(.99999,texture2D(dep,u).r);vec2 d=(u-sp.xy)*vec2(asp,1.);return min(texture2D(t,u).rgb,vec3(3.))*s*exp(-dot(d,d)*9.);}
         void main(){vec2 d=(sp.xy-v)*len/16.;vec2 u=v+d*ign(gl_FragCoord.xy);vec3 c=vec3(0.);float w=1.,k=0.;for(int i=0;i<16;i++){c+=g(u)*w;k+=w;w*=.94;u+=d;}gl_FragColor=vec4(c/k,1.);}`),
-      end: pass({ t: N, ao: { value: null }, bl: { value: null }, ry: { value: null }, rayK: { value: 0 }, time: U.time, asp: { value: 1 }, fr: { value: 0 }, hurt: { value: 0 }, blr: { value: 0 }, fade: { value: 1 }, sat: { value: 1 }, night: U.night, tone: { value: new T.Vector3(1, 1, 1) }, flash: { value: 0 }, sp: { value: new T.Vector3() } }, `
-        uniform sampler2D t,ao,bl,ry;uniform float rayK,time,asp,fr,hurt,blr,fade,sat,night,flash;uniform vec3 tone;
+      end: pass({ t: N, ao: { value: null }, bl: { value: null }, ry: { value: null }, rayK: { value: 0 }, haze: U.haze, time: U.time, asp: { value: 1 }, fr: { value: 0 }, hurt: { value: 0 }, hd: { value: new T.Vector3() }, hole: { value: new T.Vector4(0, 0, 0, 0) }, blr: { value: 0 }, fade: { value: 1 }, sat: { value: 1 }, night: U.night, tone: { value: new T.Vector3(1, 1, 1) }, flash: { value: 0 }, pe: { value: new T.Vector2() }, sp: { value: new T.Vector3() } }, `
+        uniform sampler2D t,ao,bl,ry;uniform vec3 hd;uniform vec4 hole;uniform float haze,rayK,time,asp,fr,hurt,blr,fade,sat,night,flash;uniform vec2 pe;uniform vec3 tone;
         vec3 aces(vec3 x){mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(b*x,0.,1.);}
-        void main(){vec2 c0=v-.5;vec3 c;if(blr>.002){c=vec3(0.);float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<10;i++)c+=texture2D(t,v-c0*blr*(float(i)+jt)/10.*dot(c0,c0)*5.).rgb;c/=10.;}else c=texture2D(t,v).rgb;
-        if(!(dot(c,c)<1e9))c=vec3(.02);vec2 A=texture2D(ao,v).rg;float o=mix(A.r,1.,smoothstep(60.,160.,A.g));c*=mix(vec3(o),vec3(1.),vec3(.10,.05,.0)*(1.-o));
+        void main(){vec2 c0=v-.5,w9=v;if(hole.w>0.){vec2 d9=(v-hole.xy)*vec2(asp,1.);float r9=length(d9),q9=r9/hole.z;w9+=d9/max(r9,1e-4)/vec2(asp,1.)*-.030*hole.w*smoothstep(.9,1.25,q9)*exp(-(q9-1.)*.9);}vec3 c;if(blr>.002){c=vec3(0.);float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<10;i++)c+=texture2D(t,w9-c0*blr*(float(i)+jt)/10.*dot(c0,c0)*5.).rgb;c/=10.;}else c=texture2D(t,w9).rgb;
+        if(!(dot(c,c)<1e9))c=vec3(.02);vec2 A=texture2D(ao,v).rg;float o=mix(A.r,1.,smoothstep(mix(60.,7.,haze),mix(160.,22.,haze),A.g));c*=mix(vec3(o),vec3(1.),vec3(.10,.05,.0)*(1.-o));
         c+=texture2D(bl,v).rgb*.055;c+=texture2D(ry,v).rgb*rayK*vec3(1.,.78,.5);
-        c*=.86*tone;if(night>.003){float L=dot(c,vec3(.2126,.7152,.0722)),mx=max(c.r,max(c.g,c.b)),hot=smoothstep(1.6,6.,mx);vec3 nc=mix(vec3(L),c,.42)*vec3(.21,.31,.55)*1.12;nc=mix(nc,mix(vec3(L)*vec3(.5,.62,.85),c*.8,smoothstep(.35,.8,(mx-min(c.r,min(c.g,c.b)))/max(mx,.01))),hot);c=mix(c,nc,min(night,1.))*(1.-.55*max(0.,night-1.));}
+        c*=.86*tone;if(night>.003){vec3 raw=c;float L=dot(c,vec3(.2126,.7152,.0722)),mx=max(c.r,max(c.g,c.b)),hot=smoothstep(1.6,6.,mx);vec3 nc=mix(vec3(L),c,.42)*vec3(.21,.31,.55)*1.12;nc=mix(nc,mix(vec3(L)*vec3(.5,.62,.85),c*.8,smoothstep(.35,.8,(mx-min(c.r,min(c.g,c.b)))/max(mx,.01))),hot);c=mix(c,nc,min(night,1.))*(1.-.55*max(0.,night-1.));float lit9=3.*max(texture2D(t,v).a-1.004,0.);if(lit9>0.){float lm=lit9*.86*max(tone.r,max(tone.g,tone.b));vec3 W=vec3(1.,.60,.34),q9=raw/W,s9=(raw-lm)/W,e9=raw-W*clamp(max(s9.r,max(s9.g,s9.b)),0.,min(q9.r,min(q9.g,q9.b)));e9=mix(e9,raw,smoothstep(.45,.75,lm/max(max(raw.r,max(raw.g,raw.b)),.001)));e9*=min(1.,lm/max(max(e9.r,max(e9.g,e9.b)),.001));vec3 g9=mix(vec3(dot(e9,vec3(.2126,.7152,.0722))),e9,.42)*vec3(.21,.31,.55)*1.12;c+=mix(e9*.72-g9,max(raw*.72-c,vec3(0.))*min(1.,lit9*2.),hot)*min(night,1.);}}
         c=mix(c,c*vec3(1.18,.92,.72)+vec3(.03,.008,.0),fr);
         c=aces(c);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.10*sat);c=mix(c,c*c*(3.-2.*c),.20);c=pow(max(c,0.),vec3(.97,1.,1.03));
-        float vg=dot(c0*vec2(asp*.62,1.),c0*vec2(asp*.62,1.));c*=1.-.45*smoothstep(.14,.85,vg);c=mix(c,vec3(.42,.02,.0),hurt*smoothstep(.05,.42,vg));
+        float vg=dot(c0*vec2(asp*.62,1.),c0*vec2(asp*.62,1.));c*=1.-.45*smoothstep(.14,.85,vg);c=mix(c,vec3(.42,.02,.0),hurt*smoothstep(.05,.42,vg));if(pe.x>.001){vec2 p9=c0*c0*4.;p9*=p9;float d9=pow(p9.x*p9.x*p9.x+p9.y*p9.y*p9.y,1./12.)+.022*sin(c0.x*17.+2.)*sin(c0.y*13.+1.),b9=smoothstep(.70-.10*pe.y,1.07,d9);b9*=.35+.65*b9;c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(.50,.085,.07)+vec3(.062,.004,.004)*(1.-.62*min(night,1.)),min(1.,b9*pe.x*3.2));}if(hd.z>.003){vec2 e9=c0*vec2(asp,1.);float l9=max(length(e9),1e-3);vec2 n9=e9/l9;float b9=.5*min(asp/max(abs(n9.x),1e-3),1./max(abs(n9.y),1e-3)),u9=smoothstep(.50,.97,l9/mix(b9,.5,.20*n9.x*n9.x))*mix(1.,1.15,hd.y<0.?-hd.y:0.);float k9=min(1.,hd.z*smoothstep(.45,.92,dot(n9,hd.xy))*u9);c=c*mix(vec3(1.),vec3(.95,.10,.06),k9)+vec3(.16,.0,.0)*k9;}
         c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));
         c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;gl_FragColor=vec4(mix(c*fade,vec3(1.),flash),1.);}`)
     };
@@ -133,15 +146,16 @@ export class Engine {
   }
   run(m, out) { quad.material = m; this.R.setRenderTarget(out); this.R.render(qs, qc); }
   render() {
-    const { R, scene, cam, t, p } = this; R.info.reset(); R.setRenderTarget(t.main); R.clear(); U.lens.value.w = this.fx.lens || 0; R.render(scene, cam); U.lens.value.w = 0; R.shadowMap.autoUpdate = false;
+    const { R, scene, cam, t, p } = this; R.info.reset(); this.mend(); this.marks?.(); R.setRenderTarget(t.main); R.clear(); U.lens.value.w = this.fx.lens || 0; R.render(scene, cam); U.lens.value.w = 0; R.shadowMap.autoUpdate = false;
     this.ip.value.copy(cam.projectionMatrixInverse); this.pr.value.copy(cam.projectionMatrix); const dep = t.main.depthTexture;
     p.ao.uniforms.dep.value = dep; this.run(p.ao, t.ao); const B = p.blur.uniforms; B.t.value = t.ao.texture; B.dir.value.set(1.3 / t.ao.width, 0); this.run(p.blur, t.ao2); B.t.value = t.ao2.texture; B.dir.value.set(0, 1.3 / t.ao.height); this.run(p.blur, t.ao);
     const D = p.down.uniforms; let src = t.main; t.b.forEach((x, i) => { D.t.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); D.first.value = i ? 0 : 1; this.run(p.down, x); src = x; });
     const Q = p.up.uniforms; for (let i = t.u.length - 1; i >= 0; i--) { Q.t.value = src.texture; Q.b.value = t.b[i].texture; Q.px.value.set(1 / src.width, 1 / src.height); this.run(p.up, t.u[i]); src = t.u[i]; }
     const s = SUN.clone().multiplyScalar(1000).add(cam.position).project(cam), f = SUN.dot(cam.getWorldDirection(new T.Vector3())), k = f > 0 ? Math.min(1, f * 1.6) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(s.x), Math.abs(s.y)) - 1) * 1.1) : 0, r = p.ray.uniforms; r.sp.value.set(s.x * .5 + .5, s.y * .5 + .5, 0); r.asp.value = cam.aspect;
     if (k > 0) { r.dep.value = dep; r.t.value = t.b[0].texture; r.t.value = t.main.texture; r.first.value = 1; r.len.value = .8; this.run(p.ray, t.r1); r.t.value = t.r1.texture; r.first.value = 0; r.len.value = .16; this.run(p.ray, t.r2); }
-    const e = p.end.uniforms, F = this.fx; e.t.value = t.main.texture; e.ao.value = t.ao.texture; e.bl.value = t.u[0].texture; e.ry.value = t.r2.texture; e.rayK.value = k * .62 * (1 - .65 * Math.min(1, F.night)); e.asp.value = cam.aspect; e.fr.value = F.frenzy; e.hurt.value = F.hurt; e.blr.value = F.blur; e.fade.value = F.fade; e.sat.value = F.sat; e.tone.value.set(...F.tone); e.flash.value = F.flash; U.night.value = F.night; this.run(p.end, null); R.shadowMap.autoUpdate = true;
+    const e = p.end.uniforms, F = this.fx; e.t.value = t.main.texture; e.ao.value = t.ao.texture; e.bl.value = t.u[0].texture; e.ry.value = t.r2.texture; e.rayK.value = k * .62 * (1 - .65 * Math.min(1, F.night)); e.asp.value = cam.aspect; e.fr.value = F.frenzy; e.hurt.value = F.hurt; if (F.dir) e.hd.value.set(...F.dir); if (F.hole && F.hole[4]-- > 0) e.hole.value.set(F.hole[0], F.hole[1], F.hole[2], F.hole[3]); else e.hole.value.w = 0; e.blr.value = F.blur; e.fade.value = F.fade; e.sat.value = F.sat; e.tone.value.set(...F.tone); e.flash.value = F.flash; e.pe.value.set(F.peril, F.wide); U.night.value = F.night; this.run(p.end, null); R.shadowMap.autoUpdate = true;
   }
   follow(p) { const s = this.sun, k = 22 * 2 / 2048 * 8, q = V3(Math.round(p.x / k) * k, p.y, Math.round(p.z / k) * k); s.target.position.copy(q); s.position.copy(q).addScaledVector(SUN, 110); }
 }
 const V3 = (x, y, z) => new T.Vector3(x, y, z);
+let h9 = () => 0; export const groundOf = f => { h9 = f; };

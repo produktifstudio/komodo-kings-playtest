@@ -5,7 +5,7 @@ import { say as tr, cap as keyName } from './input.js';
 let G, me; export const init = g => { G = g; me = g.me; };
 /* q: what is going on now. kind: mash, roll or beat */
 export let q = null; export const on = () => !!q, clear = () => { q = null; };
-export function start(o) { if (q || !G.playing()) return false; q = { kind: 'mash', title: '', need: 8, n: 0, t: 0, d: 3, side: 0, pop: 0, bad: 0, drain: .9, hits: 0, ...o }; if (q.kind === 'beat') { q.k = 0; q.v ||= 1.35; } G.stop(.12); A.gong([2, 5], .12); return true; }
+export function start(o) { if (q || me.fake || !G.playing()) return false; q = { kind: 'mash', title: '', need: 8, n: 0, t: 0, d: 3, side: 0, pop: 0, bad: 0, drain: .9, hits: 0, ...o }; if (q.kind === 'beat') { q.k = 0; q.v ||= 1.35; } G.stop(.12); A.gong([2, 5], .12); return true; }
 const done = ok => { const o = q; q = null; me.qcool = .35; (ok ? o.win : o.lose)?.(o); if (ok) A.gong([4, 7, 9], .16); };
 /* a key: Space, KeyA or KeyD. Returns true when it was used */
 export function key(k) {

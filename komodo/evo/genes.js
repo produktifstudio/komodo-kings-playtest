@@ -11,9 +11,9 @@ export const LINES = {
   fang: { name: 'Fang', from: 'dogs, big cats and other komodos', css: '#ff6a5a', body: 'raptor', parts: { crown: 'mane', tail: 'blade', back: 'sail' } },
   venom: { name: 'Venom', from: 'rats and anything poisonous', css: '#a6e34a', body: 'hydra', parts: { tail: 'stinger', crown: 'hood', back: 'sacs' } } };
 export const LIDS = Object.keys(LINES);
-const EAT = { chick: 'bird', chicken: 'bird', eagle: 'bird', ptero: 'dragon', fawn: 'stag', deer: 'stag', cow: 'bull', buffalo: 'bull', bull: 'bull', piglet: 'boar', boar: 'boar', dog: 'fang', tiger: 'fang', lioness: 'fang', lion: 'fang', trex: 'fang', rival: 'fang', king: 'fang', rat: 'venom' };
+const EAT = { chick: 'bird', chicken: 'bird', eagle: 'bird', ptero: 'dragon', fawn: 'stag', deer: 'stag', cow: 'bull', buffalo: 'bull', bull: 'bull', piglet: 'boar', boar: 'boar', dog: 'fang', tiger: 'fang', lioness: 'fang', lion: 'fang', trex: 'fang', rival: 'fang', king: 'fang', rat: 'venom', warden: 'bull', calf: 'bull', snowbull: 'bull', rockback: 'boar', reefcrab: 'boar', shade: 'fang', cinder: 'fang' };
 // a bigger animal says more than a small one, but ten small ones still count
-const WORTH = { rat: 1, chick: 1, chicken: 1.6, piglet: 2.4, fawn: 2.4, deer: 3.5, boar: 4, dog: 3, eagle: 4, cow: 5, rival: 5, bull: 6, tiger: 6, lioness: 6, buffalo: 7, lion: 8, ptero: 9, trex: 12, king: 9 };
+const WORTH = { rat: 1, chick: 1, chicken: 1.6, piglet: 2.4, fawn: 2.4, deer: 3.5, boar: 4, dog: 3, eagle: 4, cow: 5, rival: 5, bull: 6, tiger: 6, lioness: 6, buffalo: 7, lion: 8, ptero: 9, trex: 12, king: 9, warden: 7, calf: 2.4, snowbull: 7, rockback: 6, reefcrab: 5, shade: 7, cinder: 3 };
 // what every body has anyway, at three quarters of the size, until a meal puts something better there
 export const BASE = { goliath: { back: 'plates', tail: 'club' }, raptor: { crown: 'crest', tail: 'blade' }, hydra: { crown: 'hood' }, drake: { wings: 'leather', crown: 'horns' } };
 export const fresh = () => ({ ate: {}, all: {}, on: {}, line: {}, tier: {} }); // ate: since the last evolution. on: slot -> part. line: slot -> bloodline. tier: slot -> 1..3

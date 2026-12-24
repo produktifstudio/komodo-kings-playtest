@@ -23,7 +23,7 @@ export function graft(b, genes, id, k, c = null) {
   const own = BASE[id] || {};
   for (const slot of SLOTS) {
     const mine = genes?.on[slot], part = mine || own[slot], P = PARTS[part]; if (!P) continue; const tier = Math.min(id === 'hydra' && part === 'antler' || id === 'goliath' && part === 'tusk' ? 2 : 3, mine ? genes.tier[slot] || 1 : 1), // the widest antlers of neighbouring heads would cross, and the longest tusks hide a Goliath's face
-       size = mine ? k : k * .75;
+       size = genes?.nub === slot ? k * genes.nubK : mine ? k : k * .75; // the small part a breed is born with stays small
     (b.wears ||= {})[slot] = part;
     P.grow({ b, k: size, tier, c, body: id, slot, top: (z, x = 0) => b.mesh.geometry.attributes.paint ? roof(b.mesh.geometry, z, x) : top('komodo', z, x), live: f => b.organs.push(f),
       mesh(bone, key, make, mat, at = [0, 0, 0], s = 1, r = [0, 0, 0]) { const m = new T.Mesh(geo(part + key, make), mat); m.castShadow = true; return this.add(bone, m, at, s, r); },
