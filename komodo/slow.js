@@ -1,0 +1,38 @@
+// What slow time looks like: a ring runs out over the land and comes back to you when it ends, dust hangs in the air, and the edges of the picture lose their colour.
+import * as T from 'three';
+import { U } from './engine.js';
+import * as DS from './dust.js';
+import { SIZE, N as GN, POND, SEA } from './island.js';
+const { min, max, exp } = Math, FAR = 26, OUT = .94, BACK = .4, NM = 230, BOX = [26, 6, 26]; let E, fx, ring, mote, k = 0, on = 0, t0 = 9, ox = 0, oz = 0, bk = 0;
+const uni = { t: U.time, nt: U.night, li: DS.LI, hT: { value: null }, pond: { value: new T.Vector4(0, 0, -99, 0) }, sea: { value: 0 }, at: { value: new T.Vector4() }, a: { value: 0 }, dir: { value: 1 }, k: { value: 0 }, px: { value: 700 }, me: U.me, pale: { value: 0 }, tn: { value: new T.Vector3(1, 1, 1) } }; // pale: 1 on snow and sand
+const GY = `uniform sampler2D hT;uniform vec4 pond;uniform float sea;float hx(ivec2 i){return texelFetch(hT,clamp(i,ivec2(0),ivec2(${GN})),0).r;}
+float gy(vec2 w){vec2 q=(w/${SIZE}.+.5)*${GN}.;ivec2 i=ivec2(floor(q));vec2 f=fract(q);float h=mix(mix(hx(i),hx(i+ivec2(1,0)),f.x),mix(hx(i+ivec2(0,1)),hx(i+1),f.x),f.y);return max(h,max(sea,distance(w,pond.xy)<pond.w?pond.z:-99.));}`;
+/* at: middle, how far out the front is. Behind the front hangs a torn veil */
+const VR = GY + `uniform vec4 at;uniform float dir;varying vec3 k;varying vec2 w;void main(){float a=position.x*6.2831853,W=min(at.z,1.2+at.z*.20),r=max(0.,at.z-(position.y*W-.10)*dir);vec2 d=vec2(cos(a),sin(a)),P=at.xy+d*r;w=P;vec4 m=viewMatrix*vec4(P.x,gy(P)+.05,P.y,1.);k=vec3(position.y,d*8.);m.xyz*=1.-min(.35,.65/length(m.xyz)+.010);gl_Position=projectionMatrix*m;}`; /* half a metre nearer in depth: tall grass does not hide it */
+const NS = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}`;
+const FR = `uniform vec3 tn;uniform float t,nt,a,pale;varying vec3 k;varying vec2 w;${NS}void main(){float n1=ns(k.yz*2.6+vec2(k.x*.9,3.)),n2=ns(w*1.3+7.),u=k.x-(n1-.5)*.10,f=smoothstep(.0,.05,u)*exp(-max(0.,u-.05)*17.),v=smoothstep(.02,.12,u)*pow(max(0.,1.-u),1.8)*smoothstep(.36,.80,n1*.62+n2*.50)*.60;
+float f9=f*(.55+.6*n2)*a,q=f9+v*a,n=min(nt,1.);if(q<.004)discard;float dp=pale*max(0.,1.-nt*2.5);vec3 c=mix(mix(mix(vec3(.30,.12,.92),vec3(.15,.035,.50),dp),mix(vec3(.80,.62,1.),vec3(.34,.14,.95),dp),f*(.4+.6*n2)),mix(vec3(2.46,0.,1.97),vec3(.60,.75,2.89),pow(f*(.4+.6*n2),1.84))*tn,pow(n,3.5));gl_FragColor=vec4(c*q*mix(1.15,1.35,n),mix(min(1.,q*(1.+.45*dp))*mix(.70,.94,dp),min(.94,f9*1.5+v*a*mix(.55,1.7,pale)),n));}`; /* on snow and sand a light violet is lost by day, there it is deep. At night the wave is paint and says nothing of light (look() below): where it says light, the ground shows its colour of the day, and that turned the violet into salmon and on red rock into pink. The colours of the night are calculated backwards from what the picture does at night (it takes most of the red away, and tn is the tone of the island), so the wave is the same violet on every ground */
+/* dust that hangs: a box of it goes with the eye, but every grain has its own place in the world */
+const VM = GY + `attribute vec4 q0;uniform float t,k,px;uniform vec4 me;varying vec3 c9;void main(){vec3 B=vec3(${BOX.map(v => v + '.').join()}),C=me.xyz,P=mod(q0.xyz*B-C,B)-B*.5+C;float g=gy(P.xz);P.y=max(g+.06,P.y);P+=vec3(sin(t*.31+q0.w*40.),sin(t*.23+q0.w*71.),cos(t*.27+q0.w*13.))*.05;vec4 m=viewMatrix*vec4(P,1.);float e=length((P-C)/B)*2.,s=.014+.026*pow(q0.w,4.),lw=-m.z/px*.9;s=min(s,lw*3.2);c9=vec3(uv*2.-1.,k*smoothstep(1.,.62,e)*min(1.,s/lw+.15)*smoothstep(.9,2.2,-m.z)*(.45+.55*fract(q0.w*17.)));float a=q0.w*40.;vec2 d=vec2(cos(a),sin(a)),o=position.xy*vec2(1.+1.6*fract(q0.w*31.),1.)*max(s,lw);m.xy+=d*o.x+vec2(-d.y,d.x)*o.y;gl_Position=projectionMatrix*m;}`;
+const FM = `uniform float nt;uniform vec3 li;varying vec3 c9;void main(){float r=length(c9.xy),a=smoothstep(1.,.35,r)*c9.z;if(a<.01)discard;gl_FragColor=vec4(mix(vec3(.50,.36,.92),vec3(.86,.78,1.),smoothstep(.75,0.,r))*mix(1.0,.60,nt)*a,a*mix(.78,.12,min(nt,1.)));}`; /* a grain says less light than it adds, or it turns orange at night like the ground */
+export function init(e, f, hT) {
+  E = e; fx = f; uni.hT.value = hT; const P = [], I = [], M = 128, R = [0, .02, .05, .10, .24, .55, 1]; for (let j = 0; j < R.length; j++) for (let i = 0; i <= M; i++) { P.push(i / M, R[j], 0); if (j && i) { const a = (j - 1) * (M + 1) + i - 1, b = a + M + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const mat = (vertexShader, fragmentShader) => new T.ShaderMaterial({ uniforms: uni, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor });
+  ring = new T.Mesh(g, mat(VR, FR)); const o = new T.InstancedBufferGeometry(), p = new T.PlaneGeometry(2, 2), q = new Float32Array(NM * 4); for (let i = 0; i < q.length; i++) q[i] = Math.random(); o.index = p.index; o.setAttribute('position', p.attributes.position); o.setAttribute('uv', p.attributes.uv); o.setAttribute('q0', new T.InstancedBufferAttribute(q, 4)); mote = new T.Mesh(o, mat(VM, FM));
+  for (const m of [ring, mote]) { m.frustumCulled = false; m.visible = false; E.scene.add(m); } ring.renderOrder = 2.7; mote.renderOrder = 3.2;
+}
+const look = p => { const s = DS.soil(p.x, p.z); ring.material.blendSrcAlpha = U.night.value > .02 ? T.ZeroFactor : T.OneFactor; uni.pale.value = min(1, max(0, (s[0] * .21 + s[1] * .72 + s[2] * .07 - .37) / .07)); };
+/* left: seconds of slow time that are left. live: false in a film */
+export function step(me, dt, live) {
+  if (!E) return; const calm = document.body.classList.contains('steady'), left = live ? me.warp || 0 : 0, p = me.pos;
+  if (left > 0 && !on) { on = 1; bk = t0 = 0; ox = p.x; oz = p.z; look(p); } if (left <= 0) on = 0; t0 += dt;
+  const want = left > .25 ? 1 : 0; k += (want - k) * (1 - exp(-dt * (want ? 7 : 12))); if (k < .004) k = 0; const u = calm ? 0 : k; U.slow.value = u; E.fx.slow = u; fx.lag = 1 - .86 * u;
+  const back = on && left < BACK, a = min(1, t0 / OUT), r = back ? FAR * (left / BACK) ** 1.25 : .4 + (FAR - .4) * a; /* even speed: a wave that is slow enough to be seen while it is near you */ ring.visible = !!(back || on && a < 1); /* a real false: the renderer draws what is hidden with a 0 */ mote.visible = u > .01;
+  if (ring.visible) { const F = E.fx, q = 1 + ((F.nt ?? 1) - 1) * min(1, U.night.value), c = F.tone || [1, 1, 1]; uni.tn.value.set(1 / (c[0] * q), 1 / (c[1] * q), 1 / (c[2] * q)); uni.at.value.set(back ? p.x : ox, back ? p.z : oz, r, 0); uni.dir.value = back ? -1 : 1; uni.a.value = back ? min(1, .72 + left / BACK) : min(1, (1 - a) * 2.6) * min(1, a * 16); if (back && !bk) { bk = 1; look(p); } }
+  if (ring.visible || mote.visible) { uni.k.value = u; uni.px.value = E.H * .5 / Math.tan(E.cam.fov * .00873); uni.sea.value = SEA.y; uni.pond.value.set(POND.x, POND.z, POND.y ?? -99, POND.r ?? 0); }
+}
+/* a film: nothing of it, but it goes on afterwards */
+export function off() { if (!E) return; U.slow.value = E.fx.slow = uni.a.value = 0; fx.lag = 1; ring.visible = mote.visible = false; }
+export function clear() { k = on = 0; t0 = 9; off(); }
+/* behind the title both are drawn once */
+export function warm() { uni.at.value.set(0, 0, 3, 0); uni.a.value = uni.k.value = 1; ring.visible = mote.visible = true; }

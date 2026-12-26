@@ -1,15 +1,21 @@
 // Loads the pictures and the scanned models that came with the original game, and turns them into three.js shapes.
 import * as T from 'three';
+import * as MO from './motion.js';
+import * as BO from './bones.js';
 import { unpack } from '../unpack.js';
 import { paint } from './evo/hide.js';
 import { load as necks } from './evo/hydra.js';
+import { THINGS } from './things.js';
 export const load = { done: 0, all: 0, say: () => { } };
 const bump = () => { load.done++; load.say(load.done / load.all); };
 const get = async u => { load.all++; const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
 export const json = async u => { const j = await (await get(u)).json(); bump(); return j; };
+/* The graphics card has its own copy of every picture. Ours, four bytes a dot, would be another 343 MB in the main memory: a picture goes to the card as soon as it is unpacked, and is thrown away here at once. Only the files as they came stay (17 MB). If the card is lost, again() unpacks and sends all of them once more. So nobody can read `image` of these pictures. onto(): the renderer, from boot() */
+let card = null; const sent = []; export const onto = R => { card = R; }, again = () => Promise.allSettled(sent.map(f => f()));
 export async function pic(u, o = {}) { // scanned models count their picture from the top, so those are not flipped
-  const r = await get(u), b = await createImageBitmap(await r.blob(), { imageOrientation: o.scan ? 'none' : 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(o.max ? { resizeWidth: o.max[0], resizeHeight: o.max[1] } : {}) });
-  const t = new T.Texture(b); t.flipY = false; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = 8; if (o.color) t.colorSpace = T.SRGBColorSpace; if (o.nomip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } t.needsUpdate = true; bump(); return t;
+  const file = await (await get(u)).blob(), how = { imageOrientation: o.scan ? 'none' : 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(o.max ? { resizeWidth: o.max[0], resizeHeight: o.max[1], resizeQuality: 'high' } : {}) };
+  const t = new T.Texture(); t.flipY = false; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = 8; if (o.color) t.colorSpace = T.SRGBColorSpace; if (o.nomip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
+  const send = async () => { t.version = 0; /* until it is there three.js takes an empty picture, and never the one that was thrown away: that would leave it empty for good */ const b = await createImageBitmap(file, how); t.image = b; t.needsUpdate = true; if (card) { card.initTexture(t); b.close(); } }; sent.push(send); await send(); bump(); return t;
 }
 // models are stored as pictures, three bytes a pixel; read the raw bytes back
 async function bytes(u, rows, w, size) {
@@ -31,14 +37,7 @@ function shape(buf, off, n, ioff, ni, layer) {
 }
 export async function rocks() {
   const [J, P] = await Promise.all([json('assets/packed.json'), json('assets/props.json')]), p = J.props, b = await bytes('assets/props_0.png', p.parts[0][0], p.w, p.size); unpack(b, p.plan); const out = {};
-  for (const k of ['boulA', 'boulA1', 'boulB', 'rockA', 'rockB', 'rockA1', 'rockB1', 'stoneA1', 'stoneB1', 'stoneC1', 'cliffA', 'cliffA1', 'cliffB', 'cliffB1', 'cliffC', 'cliffC1', 'cliffD', 'cliffD1', 'bushB']) { const v = P[k]; out[k] = Object.values(shape(b, v.off, v.n, v.ioff, v.ni, () => 0))[0]; }
-  return out;
-}
-export async function trees() { // the middle third of the world file holds every plant
-  const [J, W] = await Promise.all([json('assets/packed.json'), json('assets/world.json')]), p = J.world, base = p.parts[1][1], size = p.parts[2][1] - base, b = await bytes('assets/world_1.png', p.parts[1][0], p.w, size), want = {}, offs = new Set();
-  for (const k in W.mesh) if (/^(tree|shrub)\d+$/.test(k) && !/\d2$/.test(k)) { want[k] = W.mesh[k]; offs.add(W.mesh[k].off); offs.add(W.mesh[k].ioff); }
-  unpack(b, p.plan.filter(e => offs.has(e[0])).map(e => [e[0] - base, ...e.slice(1)])); const out = {};
-  for (const k in want) { const v = want[k]; out[k] = shape(b, v.off - base, v.n, v.ioff - base, v.ni, (a, o) => { const z = a[o + 8]; return z > 19.5 ? 'bark' + Math.round(z - 20) : 'leaf' + Math.max(0, Math.round(z - 10)); }); }
+  for (const k of ['boulA', 'boulB', 'rockA', 'rockB', 'stoneA1', 'stoneB1', 'stoneC1', 'cliffA', 'cliffB', 'cliffC', 'cliffD', 'bushB']) { const v = P[k]; out[k] = Object.values(shape(b, v.off, v.n, v.ioff, v.ni, () => 0))[0]; }
   return out;
 }
 // the sculpted animals: a gzipped header and the raw arrays, written by tools/beasts_file.py
@@ -48,14 +47,20 @@ async function sculpted(u) {
   bump(); return J;
 }
 const ARRAYS = ['p', 'nor', 'c', 'si', 'sw', 'i', 'uv'];
+// one skin holds several outfits. An outfit is a list of parts, each part a piece of the list of triangles; the points are shared
+const outfit = (j, l) => { const g = new T.BufferGeometry(), I = j.geo.index.array, L = l.map(n => { const q = j.parts[n]; if (!q) throw new Error(j.name + ' has no part ' + n); return q; }), X = new I.constructor(L.reduce((a, q) => a + q[1], 0)); let at = 0; for (const [s, n] of L) { X.set(I.subarray(s, s + n), at); at += n; } for (const k in j.geo.attributes) g.setAttribute(k, j.geo.attributes[k]); g.setIndex(new T.BufferAttribute(X, 1)); g.boundingSphere = j.geo.boundingSphere; return g; };
+
 // the skin patterns of the evolutions
 const marks = async () => { const r = await get('komodo/evo/hide.webp'); paint(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); bump(); };
 export async function beasts() {
-  const [J, M, H] = await Promise.all([sculpted('komodo/beasts.bin'), json('komodo/models.json'), /models=old/.test(location.search) ? {} : sculpted('komodo/herd.bin'), marks(), necks()]), d = (s, A) => new A(typeof s === 'string' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : s); // models.json still carries text
+  const [J, M, H, F] = await Promise.all([sculpted('komodo/beasts.bin'), json('komodo/models.json'), /models=old/.test(location.search) ? {} : sculpted('komodo/herd.bin'), /models=old/.test(location.search) ? {} : sculpted('komodo/people.bin'), marks(), necks(), MO.load(), BO.load()]), d = (s, A) => new A(typeof s === 'string' ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : s); // models.json still carries text
   for (const k in H) { H[k].herd = 1; J[k] = H[k]; } // the herd of tools/sculpt/herd takes the place of the first shapes
   // the scanned komodo and tiger take the place of the sculpted ones, which stay as komodo0 and tiger0 (?models=old swaps them back)
   const old = /models=old/.test(location.search); await Promise.all(Object.keys(M).map(async k => { const m = M[k], u = 'assets/m_' + m.tex; J[old ? k : k + '0'] = J[k]; J[old ? k + '1' : k] = m; [m.map, m.nmap] = await Promise.all([pic(u + '_d.webp', { scan: 1, color: 1 }), pic(u + '_n.webp', { scan: 1 })]); }));
+  // the people of tools/people: one skin each and three pictures: colour, bumps, and one with glow, roughness and metal. The sculpted ones stay as man0, wizard0
+  const sets = {}, phone = globalThis.matchMedia?.('(pointer:coarse)').matches ? { max: [1024, 1024] } : {}; // the weapons share one set of pictures, which is loaded once. A phone takes the colours at half size, six people at full size need 130 MB of its memory
+  await Promise.all(Object.keys(F).map(async k => { const m = F[k], u = 'assets/m_' + m.tex; if (J[k]) J[k + '0'] = J[k]; J[k] = m; m.person = 1; m.gain ??= 1; [m.map, m.nmap, m.mmap] = await (sets[m.tex] ||= Promise.all([pic(u + '_d.webp', { color: 1, ...phone }), pic(u + '_n.webp'), pic(u + '_m.webp')])); }));
   for (const k in J) {
-    const j = J[k], g = new T.BufferGeometry(), p = d(j.p, Int16Array), P = Float32Array.from(p, v => v * j.s); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(d(j.nor, Int8Array), 3, true)); g.setAttribute('tone', new T.BufferAttribute(d(j.c, Uint8Array), 4, true)); g.setAttribute('skinIndex', new T.BufferAttribute(d(j.si, Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(d(j.sw, Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(d(j.i, Uint16Array), 1)); if (j.uv) g.setAttribute('uv', new T.BufferAttribute(d(j.uv, Uint16Array), 2, true)); g.computeBoundingSphere(); j.geo = g; for (const q of ARRAYS) delete j[q];
+    const j = J[k], g = new T.BufferGeometry(), p = d(j.p, Int16Array), P = Float32Array.from(p, v => v * j.s); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(d(j.nor, Int8Array), 3, true)); g.setAttribute('tone', new T.BufferAttribute(d(j.c, Uint8Array), 4, true)); if (j.si) { g.setAttribute('skinIndex', new T.BufferAttribute(d(j.si, Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(d(j.sw, Uint8Array), 4, true)); } g.setIndex(new T.BufferAttribute(d(j.i, Uint16Array), 1)); if (j.uv) g.setAttribute('uv', new T.BufferAttribute(d(j.uv, Uint16Array), 2, true)); g.computeBoundingSphere(); j.geo = g; for (const q of ARRAYS) delete j[q]; if (j.looks) { j.looks = j.looks.map(l => outfit(j, l)); j.geo = j.looks[0]; } if (j.thing) { THINGS[k.replace(/^t_/, '')] = j; delete J[k]; }
   } return J;
 }

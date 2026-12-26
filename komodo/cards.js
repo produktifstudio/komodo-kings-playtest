@@ -11,7 +11,7 @@ const PLAIN = {
   tou: ['Take more hits', 1, ['eagles cannot lift you', 'survive one killing blow', 'attackers get hurt too', 'tougher when nearly dead']],
   sen: ['More critical hits', 1, ['see predators on the map', 'see power eggs on the map', 'critical from behind', 'one more power per egg']] };
 /* what a body is like, for someone who has never seen it */
-export const FEEL = { goliath: 'Hard to kill, and rams what is in its way', raptor: 'The fastest one. Pounces from far away', hydra: 'Three heads now, seven later', drake: 'Glides over danger. Its powers hit harder' };
+export const FEEL = { goliath: 'Hard to kill. It rams from level 8', raptor: 'The fastest one. Pounces from far away', hydra: 'Two heads now, seven later', drake: 'Small wings now. It glides from level 8' };
 const one = (a, b) => a.endsWith(' m/s') ? a.slice(0, -4) : a, line = q => `<span class="num">${q[0]} <s>${one(q[1])}</s> <b>${q[2]}</b></span>`;
 /* v: points now, l: the two number pairs. The first half is the glance, the second is everything else */
 export function stat(k, v, l, mine = '') { const S = STATS[k], [feel, n, few] = PLAIN[k], i = S.m.findIndex(q => q[0] > v), nx = S.m[i], now = nx && v + 1 >= nx[0];

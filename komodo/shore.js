@@ -1,5 +1,6 @@
 // Where the sea meets the land: the waves that run up the beach, the lace they leave, the wet sand behind them. And the far hills that stand in the sea.
 import * as T from 'three';
+import { U } from './engine.js';
 /* One piece of shader for the sea and for the ground, so that a wave runs from one onto the other without a seam.
    s: metres along the ground from the waterline, more is farther out. A beach drops .13 m a metre under water and climbs .075 above it (raw() in island.js), so depth and height give the metres.
    x: the solid front of a wave, y: lace, z: how wet the sand is. Needs ns() */
@@ -28,8 +29,24 @@ export const hill = (a, r, h, noise, ridge) => {
     p.setY(i, (h * Math.pow(Math.max(0, 1 - e), .9) * (.45 + 1.1 * ridge(x * .009 + a * 5, z * .009)) - 3 * (e > 1 ? 1 : 0)) * (1 - k) - 12 * k);
   } geo.computeVertexNormals(); return geo;
 };
-/* a thin bright line of mist where the hills stand in the sea */
+/* the face of the far hills, from the pictures of rock that are loaded anyway, laid on from three sides, 160 m and 48 m wide: rock, woods on the gentle slopes, snow on the ledges. hA9: colour of the woods, hB9: of the rock, hK9: how much wood, snow, and how rough */
+export const face = s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 hL9,hN9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhL9=position;hN9=normal;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 hL9,hN9;uniform vec3 hA9,hB9,hK9;uniform sampler2D tR,nR,nS;float hh9(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+      float hn9(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(hh9(i),hh9(i+vec2(1,0)),f.x),mix(hh9(i+vec2(0,1)),hh9(i+1.),f.x),f.y);}
+      vec3 bs9(sampler2D t,float s,float o,vec3 a){vec3 x=texture2D(t,hL9.zy*s+o).xyz*2.-1.,z=texture2D(t,hL9.xy*s+o).xyz*2.-1.,y=texture2D(t,hL9.xz*s+o).xyz*2.-1.;return a.x*vec3(0.,x.y,x.x)+a.z*vec3(z.x,z.y,0.)+a.y*vec3(y.x,0.,y.y);}
+      float cs9(float s,float o,vec3 a){return dot(texture2D(tR,hL9.zy*s+o).rgb*a.x+texture2D(tR,hL9.xy*s+o).rgb*a.z+texture2D(tR,hL9.xz*s+o).rgb*a.y,vec3(2.165));}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 N9=normalize(hN9),a9=pow(abs(N9),vec3(2.));a9/=a9.x+a9.y+a9.z;float v9=clamp(.5+(cs9(.0062,.0,a9)-1.)*.9+(cs9(.021,.4,a9)-1.)*.8,0.,1.);
+      vec3 n9=normalize(N9+bs9(nS,.0062,.0,a9)*hK9.z+bs9(nR,.0185,.4,a9)*hK9.z*1.1);float pa9=hn9(hL9.xz*.012+5.),hi9=smoothstep(35.,120.,hL9.y+(v9-.5)*70.+(pa9-.5)*40.);
+      float wood9=smoothstep(.40,.66,n9.y+(.5-v9)*.35+(pa9-.5)*.25)*(1.-hi9)*hK9.x,cr9=hn9(hL9.xz*.33)*.6+hn9(hL9.xz*.71)*.4;
+      vec3 k9=mix(diffuseColor.rgb*hB9*(.40+1.1*v9),diffuseColor.rgb*hA9*(.40+.95*cr9)*(.70+.5*v9),wood9);diffuseColor.rgb=mix(k9,vec3(.80,.86,.95),hK9.y*smoothstep(.50,.66,n9.y+(v9-.5)*.12)*smoothstep(4.,30.,hL9.y));`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(n9,0.)).xyz);');
+};
+/* a thin bright line of mist where the hills stand in the sea. In a storm they go to the colour of the sky right behind them (the same sum as in the dome, engine.js): the plain haze carries the glow of the sun, is brighter than the sky further up, and they stood before it like paper */
 export const mist = m => {
-  const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
-    {vec3 w9=transpose(mat3(viewMatrix))*(-vViewPosition);float y9=max(cameraPosition.y+w9.y,0.);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(normalize(vec3(w9.x,length(w9)*.012,w9.z)),kSun)*1.02,.62*exp(-y9*.13)+.16*exp(-y9*.035));}`); }; m.customProgramCacheKey = () => key() + 'mist';
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was(s, r); s.uniforms.kStorm = U.storm; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float kStorm;').replace('#include <fog_fragment>', `#include <fog_fragment>
+    {vec3 w9=transpose(mat3(viewMatrix))*(-vViewPosition);float y9=max(cameraPosition.y+w9.y,0.);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(normalize(vec3(w9.x,length(w9)*.012,w9.z)),kSun)*1.02,(.62*exp(-y9*.13)+.16*exp(-y9*.035))*exp(-length(w9)*kStorm));
+    if(kStorm>1e-5){vec3 n9=normalize(w9);float s9=1.-exp(-kStorm*16./(max(n9.y,0.)+.02));vec3 b9=mix(skyCol(n9,kSun),skyCol(normalize(vec3(n9.x,abs(n9.y)*.3+.015,n9.z)),kSun)*.88,s9);gl_FragColor.rgb=mix(gl_FragColor.rgb,b9*.96,1.-exp(-length(w9)*kStorm*1.3));}}`); }; m.customProgramCacheKey = () => key() + 'mist';
 };

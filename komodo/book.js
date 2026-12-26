@@ -50,7 +50,8 @@ export const has = id => !!D.got[id], count = (l = ALL) => l.filter(has).length;
 /* quiet: credit for old lives, without a message and without the mark of something new */
 function find(id, quiet) { if (!ENT[id] || D.got[id]) return false; D.got[id] = 1; if (!quiet) D.new[id] = 1; return true; }
 const nameOf = id => { const e = ENT[id]; return (e.sub && e.sub !== SIZE9[0] ? (e.sub === SIZE9[1] ? 'Bigger ' : 'Full grown ') + e.name.toLowerCase() : e.name); };
-function found(id) { if (find(id)) { queue.push(id); save(); return true; } return false; }
+const mark = l => { const s = S(); s.new9 = [...new Set([...Array.isArray(s.new9) ? s.new9 : [], ...l])]; };
+function found(id) { if (find(id)) { mark([id]); queue.push(id); save(); return true; } return false; }
 const parts = (g, f) => SLOTS.filter(s => g.on[s]).flatMap(s => Array.from({ length: g.tier[s] || 1 }, (_, i) => `part.${g.line[s]}.${s}.${i + 1}`)).filter(f);
 /* old saves know every shape you had (body.wings.crown.back.tail), but not which animal a part came from when two bloodlines grow the same one: then the other parts decide, or else the body.
    This is a guess, so it happens once per book (old: 1): lives of this version write down the true animal themselves. An egg is never guessed: Patchwork only when all four parts have one possible animal */
@@ -69,7 +70,7 @@ export function on(k, v, o) {
   else if (k === 'kill' && o) { const id = v === 'rival' ? 'adult.' + (o.breed || 'plain') : v === 'king' ? 'king.' + kingOf(o) : o.K?.boss ? 'giant.' + v : o.K?.nat ? 'native.' + v : null; if (!ENT[id]) return; found(id); D.beat[id] = (D.beat[id] || 0) + 1; save(); if (v === 'rival' && me.form < 2) up('scar', 1); if (v === 'king' && me.path === 'hydra') up('rot', 1); if (v === 'titan') up('coal', 1); if (o.K.boss) more('far'); }
 }
 /* right after an evolution, on the film: what is new */
-export function grown() { const l = [`body.${me.path}`, ...parts(me.genes, () => 1)].filter(id => find(id)); if (l.length) { save(); $('films').insertAdjacentHTML('beforeend', `<p class="new9">New in your book: ${l.map(nameOf).join(', ')}</p>`); } return l.length > 0; }
+export function grown() { const l = [`body.${me.path}`, ...parts(me.genes, () => 1)].filter(id => find(id)); if (l.length) { mark(l); save(); $('films').insertAdjacentHTML('beforeend', `<p class="new9">New in your book: ${l.map(nameOf).join(', ')}</p>`); } return l.length > 0; }
 /* a life begins, or goes on */
 export function born() { queue = []; wait = 0; found('isle.' + G.land()); if (me.breed) { D.hat[me.breed] = (D.hat[me.breed] || 0) + 1; delete D.new['egg.' + me.breed]; save(); } }
 export function step(dt) {
@@ -94,6 +95,9 @@ export function nextHTML(n = 2) {
     + l.map(q => `<li><i style="${pic(q.id, !has(q.id))}"></i><div><u>${q.id.startsWith('egg.') ? 'Next egg' : 'Next in your book'}</u><b>${esc(q.name)}</b><span>${esc(q.text)}</span><div class="b"><b style="transform:scaleX(${q.k.toFixed(3)})"></b></div><em>${esc(q.more)}</em></div></li>`).join('');
 }
 
+/* what this life added, for the end screen. best: the longest streak, rec: is it a record */
+export const added = (best, rec, eggs) => { const l = (Array.isArray(S().new9) ? S().new9 : []).filter(i => ENT[i]), n = l.length; return [n ? `<li class="bk"><b>${n}</b><span>new in your book</span><em>${esc(l.slice(-3).map(nameOf).join(', '))}</em></li>` : '', best > 2 ? `<li><b>${best}</b><span>kills in a row</span><em>${rec ? 'Your longest streak yet' : 'Your best is ' + D9best()}</em></li>` : '', eggs ? `<li><b>${eggs}</b><span>power egg${eggs > 1 ? 's' : ''}</span></li>` : ''].join(''); };
+const D9best = () => G.store.d.streak || 0;
 /* ---------- the book itself ---------- */
 export function pic(id, dark) { const p = PAGES.find(q => q.l.includes(id)), i = p.l.indexOf(id), R = Math.ceil(p.l.length / 3); return `background-image:url(komodo/book/${p.id}${dark ? '-d' : ''}.webp);background-size:300% ${R * 100}%;background-position:${i % 3 * 50}% ${R > 1 ? Math.floor(i / 3) / (R - 1) * 100 : 0}%`; }
 let at = 'egg', sel = ''; export const pages = () => PAGES.map(p => p.id);

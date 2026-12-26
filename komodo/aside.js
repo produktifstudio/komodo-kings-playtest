@@ -2,6 +2,7 @@
 // It asks one question: how much of him is behind you, from here and from a few places close by? Only when too much is hidden does it move,
 // no further than needed, slowly, and never while the mouse moves. When you can see him it stands still.
 // Giants, Kings, films, grips and the finishing moment have a lens of their own and are left alone.
+import * as GH from './ghost.js'; import * as SLO from './slow.js'; import * as TG from './tongue.js';
 import * as T from 'three';
 import { clamp, smooth } from './island.js';
 import * as LN from './lens.js';
@@ -20,15 +21,16 @@ const reset = v => { foe = null; now = wide = lift = rate = rise = 0; turning = 
 /* 0: not somebody you fight. Otherwise the smaller, the more important */
 const fits = (b, me) => { if (!b || b.dead || b.state === 'gone' || b.K.boss || b.kind === 'king' || !b.K.dmg || (b.air || 0) > 1.6 || !b.body?.g.visible) return 0; const d = max(.1, hyp(b.x - me.pos.x, b.z - me.pos.z) - b.K.r * b.size); return d < 2.2 * me.size + 1.3 && (b.tag > 0 || HOT.has(b.state) || NEAR.has(b.state)) ? d : HOT.has(b.state) && d < 7 + me.size ? d + 9 : 0; };
 /* what your body is made of, as eggs: for each one the way into its own measure, where it is a ball of size 1 */
-const V = new T.Vector3(), F9 = new T.Vector3(), im = new T.Matrix4(), E = [], P = []; let en = 0, pn = 0;
+const V = new T.Vector3(), F9 = new T.Vector3(), im = new T.Matrix4(), E = [], P = [], C9 = []; let en = 0, pn = 0;
 function shape(fat) { // fat: how much thicker you count, so that he is not half behind your edge
   en = 0; for (const [w, q, r] of mine) { const m = w.matrixWorld.elements, k = hyp(m[0], m[1], m[2]); if (max(r.x, r.y, r.z) * k < .09) continue; const e = im.copy(w.matrixWorld).invert().elements, o = E[en++] ||= new Float32Array(12), g = fat / k; for (let j = 0; j < 3; j++) { const n = j ? j > 1 ? 'z' : 'y' : 'x', s = 1 / (r[n] + g); o[j * 4] = e[j] * s; o[j * 4 + 1] = e[j + 4] * s; o[j * 4 + 2] = e[j + 8] * s; o[j * 4 + 3] = (e[j + 12] - q[n]) * s; } }
   pn = 0; for (const [w, q] of his) (P[pn++] ||= new T.Vector3()).copy(q).applyMatrix4(w.matrixWorld);
 }
 /* the share of his points that is behind one of your eggs, seen from a place */
 function hidden(view, yaw, pit) {
-  const l = cos(pit), r = view.k || view.d, x = view.at.x - sin(yaw) * l * r, y = view.at.y + sin(pit) * r, z = view.at.z - cos(yaw) * l * r; let n = 0;
-  for (let p = 0; p < pn; p++) { const q = P[p], dx = q.x - x, dy = q.y - y, dz = q.z - z; for (let i = 0; i < en; i++) { const o = E[i], u = o[0] * dx + o[1] * dy + o[2] * dz, v = o[4] * dx + o[5] * dy + o[6] * dz, w = o[8] * dx + o[9] * dy + o[10] * dz, a = o[0] * x + o[1] * y + o[2] * z + o[3], b = o[4] * x + o[5] * y + o[6] * z + o[7], c = o[8] * x + o[9] * y + o[10] * z + o[11], t = -(a * u + b * v + c * w) / (u * u + v * v + w * w); if (t > 0 && t < .97 && (a + u * t) ** 2 + (b + v * t) ** 2 + (c + w * t) ** 2 < 1) { n++; break; } } }
+  const l = cos(pit), r = view.k || view.d, x = view.at.x - sin(yaw) * l * r, y = view.at.y + sin(pit) * r, z = view.at.z - cos(yaw) * l * r; let n = 0, last9 = 0;
+  for (let i = 0; i < en; i++) { const o = E[i], c = C9[i] ||= new Float64Array(3); c[0] = o[0] * x + o[1] * y + o[2] * z + o[3]; c[1] = o[4] * x + o[5] * y + o[6] * z + o[7]; c[2] = o[8] * x + o[9] * y + o[10] * z + o[11]; } // the place of the lens is the same for all points
+  for (let p = 0; p < pn; p++) { const q = P[p], dx = q.x - x, dy = q.y - y, dz = q.z - z; for (let j = 0; j < en; j++) { const i = j ? j <= last9 ? j - 1 : j : last9, o = E[i], e = C9[i], u = o[0] * dx + o[1] * dy + o[2] * dz, v = o[4] * dx + o[5] * dy + o[6] * dz, w = o[8] * dx + o[9] * dy + o[10] * dz, a = e[0], b = e[1], c = e[2], t = -(a * u + b * v + c * w) / (u * u + v * v + w * w); if (t > 0 && t < .97 && (a + u * t) ** 2 + (b + v * t) ** 2 + (c + w * t) ** 2 < 1) { n++; last9 = i; break; } } } // the egg that hid the last point is asked first
   return pn ? n / pn : 0;
 }
 const rock = (view, yaw, pit) => { const c = cos(pit), r = view.k || view.d; let n = 0; for (const k of [.55, 1]) if (LN.probe(view.at.x - sin(yaw) * c * r * k, view.at.y + sin(pit) * r * k, view.at.z - cos(yaw) * c * r * k, 1).gap < .5) n += .8; return n; };
@@ -43,13 +45,15 @@ function walk(view, dt, o) {
   if (base !== null) { sync(view); return; } if (fade > 0) { fade -= dt; view.fk *= exp(-9 * dt); } if (foe || !view.fk) return;
   const e = own ? 0 : turn(last, view.yaw), f = e * view.fk < 0 ? abs(e) : 0, n = max(0, abs(view.fk) - max(f, .5 * dt)); view.fk = view.fk > 0 ? n : -n;
 }
-const bits = []; // eyes, teeth and the inside of the mouth have no window of their own, they are switched off while they hang in it
+let pan = null; const bits = []; // eyes, teeth and the inside of the mouth have no window of their own, they are switched off while they hang in it
 /* Your hand holds the picture and your own body stands in front of him: then a soft window of dots opens in you, round him (a raptor is too thin for one). After the lens is placed */
 export function pane(cam, me, body, dt) {
-  while (bits.length) bits.pop().layers.set(0); const ok = foe && !away && me.path !== 'raptor' && !(me.ghost > 0) && !me.cam9; blind = !ok || now < .5 ? 0 : now > .76 && !turning ? blind + dt : blind; open9 = ok ? clamp(open9 + (blind > .5 ? 3 : -3) * dt) : 0; if (!open9) return;
-  const b = foe, r = min(b.K.r * b.size * 1.25 + .15, .55 * me.size) / 1.8; U.foe.value.w = r; V.set(b.x, b.y + .45 * b.size, b.z).applyMatrix4(cam.matrixWorldInverse); U.foe.value.x = V.x; U.foe.value.y = V.y; U.foe.value.z = V.z; body.u.seen.value = 3 + SET.pane * smooth(0, 1, open9); if (!b.K.body) U.own.value = body.u.seen.value;
+  while (bits.length) bits.pop().layers.set(0); if (!open9) pan = foe; /* a window belongs to one animal until it has closed */ const can = pan && me.path !== 'raptor' && !(me.ghost > 0) && !me.cam9, ok = can && pan === foe && !away; const many = me.path === 'hydra' && me.form > 3; /* five or seven necks: a step aside is not enough, so the window opens sooner and stays longer */ blind = !ok || now < (many ? .2 : .5) ? 0 : many ? now > .3 ? blind + dt : blind : now > .76 && !turning ? blind + dt : blind; open9 = can ? clamp(open9 + (blind > (many ? .25 : .5) ? 3 : -3) * dt) : 0; if (!open9) { U.foe.value.w = 0; /* ice also leaves a hole there: close it */ return; }
+  const b = pan, r = min(b.K.r * b.size * 1.25 + .15, .55 * me.size) / 1.8; U.foe.value.w = r; V.set(b.x, b.y + .45 * b.size, b.z).applyMatrix4(cam.matrixWorldInverse); U.foe.value.x = V.x; U.foe.value.y = V.y; U.foe.value.z = V.z; body.u.seen.value = 3 + SET.pane * smooth(0, 1, open9); if (!b.K.body) U.own.value = body.u.seen.value;
   const c = cam.position; F9.set(b.x, b.y + .45 * b.size, b.z).sub(c); if (open9 > .5) for (const [w, q] of mine) if (w.isMesh && !w.isInstancedMesh && w.material !== body.mat && !w.material.userData.mist && w.material.userData.key !== 'hard') { V.copy(q).applyMatrix4(w.matrixWorld).sub(c); const t = V.dot(F9) / F9.lengthSq(); if (t > 0 && t < .95 && V.addScaledVector(F9, -t).length() < r * 1.6) { w.layers.set(7); bits.push(w); } }
 }
+/* an egg, an evolution: the window shuts at once, and the eyes and teeth come back */
+export const shut = body => { GH.off(); SLO.off(); TG.hide(); while (bits.length) bits.pop().layers.set(0); blind = open9 = U.foe.value.w = 0; U.own.value = 1; body.u.seen.value = min(1, body.u.seen.value); };
 /* once per picture, before the lens is placed. o: hold (a grip or a mash: stay where you are), free (nobody else has the lens), own (somebody borrows it), duel (the komodo you fight: he has his own turning), go (the direction of your keys or stick, null when there is none), stick (it is a stick) */
 export function step(view, me, body, beasts, dt, o) {
   if (view.k === undefined || view.fp === undefined) reset(view); walk(view, dt, o); const go = o.go !== null; if (o.hold) { rate = rise = 0; last = view.yaw; return; } const duel = o.duel && o.duel.kind !== 'king';

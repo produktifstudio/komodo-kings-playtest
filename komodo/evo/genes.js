@@ -17,7 +17,7 @@ const WORTH = { rat: 1, chick: 1, chicken: 1.6, piglet: 2.4, fawn: 2.4, deer: 3.
 // what every body has anyway, at three quarters of the size, until a meal puts something better there
 export const BASE = { goliath: { back: 'plates', tail: 'club' }, raptor: { crown: 'crest', tail: 'blade' }, hydra: { crown: 'hood' }, drake: { wings: 'leather', crown: 'horns' } };
 export const fresh = () => ({ ate: {}, all: {}, on: {}, line: {}, tier: {} }); // ate: since the last evolution. on: slot -> part. line: slot -> bloodline. tier: slot -> 1..3
-export const eat = (g, kind, element) => { const add = (l, w) => { g.ate[l] = (g.ate[l] || 0) + w; g.all[l] = (g.all[l] || 0) + w; }, w = WORTH[kind] || 2; if (EAT[kind]) add(EAT[kind], w); if (element === 'venom') add('venom', w * 1.5); return EAT[kind] || null; };
+export const eat = (g, kind, element, land) => { /* element: a mutant's. land: what a common animal carries, it counts a third of that */ const add = (l, w) => { g.ate[l] = (g.ate[l] || 0) + w; g.all[l] = (g.all[l] || 0) + w; }, w = WORTH[kind] || 2; if (EAT[kind]) add(EAT[kind], w); if (element === 'venom') add('venom', w * 1.5); else if (land === 'venom') add('venom', w * .5); return EAT[kind] || null; };
 export const share = g => { const l = Object.entries(g.ate).sort((a, b) => b[1] - a[1]), all = l.reduce((s, q) => s + q[1], 0) || 1; return l.map(([id, n]) => ({ id, n, part: n / all })); };
 // what the next evolution would grow: the first place the leading bloodline has not filled, or a stronger version of one it owns
 export function next(g) {
@@ -25,7 +25,7 @@ export function next(g) {
   for (const { id } of share(g)) { const P = Object.entries(LINES[id].parts), free = P.find(([s]) => !g.on[s]), up = P.find(([s, p]) => g.on[s] === p && (g.tier[s] || 1) < 3), swap = P.find(([s, p]) => g.on[s] !== p); const q = free || up || swap; if (q) return { line: id, slot: q[0], part: q[1], up: !free && q === up, old: !free && q !== up ? g.on[q[0]] : null }; }
   return null;
 }
-export function grow(g) { const q = next(g); if (q) { g.on[q.slot] = q.part; g.line[q.slot] = q.line; g.tier[q.slot] = q.up ? Math.min(3, (g.tier[q.slot] || 1) + 1) : 1; } for (const l in g.ate) g.ate[l] *= .25; return q; }
+export function grow(g) { const q = next(g); g.new = q && !q.up && !q.old ? q.slot : null; if (q) { g.on[q.slot] = q.part; g.line[q.slot] = q.line; g.tier[q.slot] = q.up ? Math.min(3, (g.tier[q.slot] || 1) + 1) : 1; } for (const l in g.ate) g.ate[l] *= .25; return q; }
 // the bodies to choose from: two that your food leads to, and one that nobody expected
 export function bodies(g, ids, rnd = Math.random) { const w = {}; for (const id of ids) w[id] = rnd() * .01; for (const l in g.all) w[LINES[l].body] += g.all[l]; const s = [...ids].sort((a, b) => w[b] - w[a]), wild = s.slice(2); return [s[0], s[1], wild[rnd() * wild.length | 0]]; }
 // a name for what you have become: Antlered Hydra, Winged Goliath

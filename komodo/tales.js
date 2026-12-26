@@ -1,0 +1,41 @@
+// What stands on the island and tells a story: one landmark for each place of the mutants, and the bones of your last life.
+// Everything is built from shapes the game already has. You can walk through all of it, and it never moves an animal.
+import * as T from 'three';
+import { Body } from './beasts.js';
+import { Car } from './elite.js';
+import { hull } from './boat.js';
+import * as BO from './bones.js'; import * as LF from './life.js'; import { dye } from './pelt.js'; import * as FR from './frost.js';
+import { V, height, wet, slope, clear, clamp, smooth, trod } from './island.js';
+let G, all = [], hash = 1; const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, h1 = k => { const s = sin(k * 12.98 + hash * 78.23) * 43758.54; return s - Math.floor(s); };
+export const init = g => { G = g; };
+/* stand something on the ground and lean it with the slope */
+const lay = (g, x, z, yaw, s, sink = 0) => { const f = sin(yaw), c = cos(yaw), n = new T.Vector3(height(x - .8, z) - height(x + .8, z), 1.6, height(x, z - .8) - height(x, z + .8)).normalize(); g.position.set(x, height(x, z) - sink * s, z); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw)); g.scale.setScalar(s); G.E.scene.add(g); };
+/* the skeleton of an animal that died long ago. sink: how deep it lies, in metres of its own size. air: it hangs free */
+export function bones(kind, x, z, yaw, s, sink = .15, geo, side = 0, air = 0) { // side: 1 or -1 lies on its side, 0 lies on its belly like a ruin
+  const b = new Body(kind, 0xffffff, geo), liz = kind === 'komodo', pose = () => { for (let i = 0; i < 12; i++) liz ? b.lizard(.2, { time: 0, speed: 0, curve: air ? 0 : (h1(5) - .5) * .5, bite: 0, size: s, dead: 1 })   : b.rest0.faL && b.four(.2, { speed: 0, run: 0, graze: 0, look: 0, time: 0, stride: 1, dead: 1 }); };
+  lay(b.g, x, z, yaw, s, 0); if (side) { b.g.rotation.set(0, yaw, 0); LF.lay(b, LF.dying(b, 3, 1, side, 1)); } if (!air || liz) pose(); b.g.position.y -= sink * s; const o = BO.relic(b, geo || kind, hash + kind.length, air, !side && !air); G.E.scene.remove(b.g); b.free(); G.E.scene.add(o.g); if (!air) trod(x, z, liz ? s * .55 : s * 1.85); return o; }
+const near = (q, r, w, k) => { for (let i = 0; i < 40; i++) { const a = h1(k + i) * 6.28, d = r * (.7 + .6 * h1(k + i + 50)), x = q.x + sin(a) * d, z = q.z + cos(a) * d; if (wet(x, z) < -.3 && slope(x, z) < .4 && clear(x, z, w)) return [x, z, h1(k + 90) * 6.28]; } return null; };
+/* one for each place. Each gets the place and gives back { g: groups, b: bodies, step } */
+const STORY = {
+  beast(q) { const o = { b: [] }, p = near(q, 6, 2.2, 1); if (p) o.b.push(bones('komodo', p[0], p[1], p[2], 5.4, .16, 'colossus')); for (const [k, i, s] of [['buffalo', 2, 1.55], ['deer', 3, 1.3], ['boar', 4, 1.25]]) { const n = near(q, 9, .8, i * 100); if (n) o.b.push(bones(k, ...n, s, .17, undefined, i % 2 ? 1 : -1)); } return o; },
+  ember(q) { const p = near(q, 6, 2.4, 1); if (!p) return {}; const car = new Car(); car.drive(.016, { speed: 0, steer: .6, time: 0, aim: .9, pitch: -.3, wreck: 1 }); lay(car.g, p[0], p[1], p[2], 1.12); car.in.rotation.set(.10, 0, 1.36); car.in.position.set(.55, .66, 0); return { b: [car], x: p[0], z: p[1], burn: 1 }; },
+  frost(q) { const o = { b: [], ice: [] }; for (const [k, i, s] of [['buffalo', 1, 1.1], ['deer', 2, 1.05], ['deer', 3, .95]]) { const p = near(q, 7, 1.2, i * 100); if (!p) continue; const b = new Body(k); for (let j = 0; j < 30; j++) b.four(.03, { speed: k === 'deer' ? 7 : 5, run: 1, graze: 0, look: .3, time: j * .03, stride: 1 }); dye(b, 'frost', 1, .5, h1(i)); b.u.flash.value.set(.40, .74, 1, .24); /* the blue of everything that is frozen */ lay(b.g, ...p, s, .04); o.b.push(b); o.ice.push({ x: p[0], z: p[1], yaw: p[2], size: s, body: b, K: { r: .5 } }); } return o; },
+  spirit(q) { const o = { b: [], ghost: [] }; for (let i = 0; i < 4; i++) { const p = near(q, 7, 1, i * 100 + 7); if (!p) continue; const b = new Body('deer', [.6, 1.1, 1.5]); b.u.seen.value = .4; b.u.glow2.value.set(.3, .8, 1.2, 1); lay(b.g, ...p, i ? 1 : 1.35); o.b.push(b); o.ghost.push({ b, x: p[0], z: p[1], k: .4, t: i * 2 }); } return o; },
+  void(q) { const o = { b: [], fly: [] }; for (const [k, i, s, y] of [['cow', 1, 1.1, 1.8], ['deer', 2, 1, 2.6], ['boar', 3, 1, 1.3]]) { const p = near(q, 5, .6, i * 100); if (!p) continue; const b = bones(k, ...p, s, 0, undefined, 0, 1); o.b.push(b); o.fly.push({ g: b.g, y: b.g.position.y + y, t: i * 2.1 }); } return o; },
+  venom(q) { const p = near(q, 6, 1.6, 1); if (!p) return {}; const g = hull(); lay(g, p[0], p[1], p[2], 1); g.rotateZ(.5); const o = { g: [g], b: [], x: p[0], z: p[1], bub: 1 }; const n = near(q, 5, 1, 300); if (n) { const dx = n[0] - p[0] + .01, dz = n[1] - p[1], d = hyp(dx, dz), k = Math.max(0, 3.7 - d) / d, x = n[0] + dx * k, z = n[1] + dz * k; if (k && wet(x, z) < -.3 && clear(x, z, 1)) { n[0] = x; n[1] = z; } /* beside the boat, not in it */ o.b.push(bones('cow', ...n, 1.35, .20, undefined, 1)); } return o; },
+  storm(q) { return { bolt: 2, q }; } };
+/* called when the places get their mutants (paintSites in play.js): a landmark belongs to the family, not to the spot */
+export function set(sites) { if (gr) { G.E.scene.remove(gr.b.g); gr.b.free(); gr = null; } for (const o of all) { for (const b of o.b || []) { G.E.scene.remove(b.g); b.free(); } for (const g of o.g || []) G.E.scene.remove(g); } all = sites.map((q, i) => { hash = i * 7 + Math.round(q.x * 3 + q.z); const o = STORY[q.f]?.(q) || {}; return Object.assign(o, { q }); }); }
+export function step(dt, time, off) { off || visit();
+  const me = G.me; for (const o of all) { const d = hyp(o.q.x - me.pos.x, o.q.z - me.pos.z), on = d < 95; for (const b of o.b || []) b.g.visible = on; if (!on) continue; for (const i of o.ice || []) FR.keep(i); /* each in its own block of ice */
+    if (o.burn && Math.random() < dt * 5) G.fx.spark(o.x + (Math.random() - .5), height(o.x, o.z) + .9, o.z + (Math.random() - .5), [.10, .09, .08], { v: .2, up: 1.3, size: .7, life: 2.6, k: 1 });
+    if (o.bub && Math.random() < dt * 4) G.fx.spark(o.x + (Math.random() - .5) * 4, height(o.x, o.z) + .1, o.z + (Math.random() - .5) * 4, [.55, 1, .2], { v: .1, up: .6, size: .16, life: 1.4 });
+    if (o.bolt && (o.bolt -= dt) < 0) { o.bolt = 2.5 + Math.random() * 4; const x = o.q.x + (Math.random() - .5) * 4, z = o.q.z + (Math.random() - .5) * 4, y = height(x, z); G.fx.bolt(V(x + 2, y + 26, z), V(x, y + 1.2, z), [.5, .8, 1], { life: .3, w: .09 }); G.fx.flash(x, y + 2, z, [.5, .8, 1], 60, .2); }
+    for (const f of o.fly || []) { f.g.position.y = f.y + .25 * sin(time * .7 + f.t); f.g.rotation.set(.3 * sin(time * .23 + f.t), time * .12 + f.t, .25 * cos(time * .19 + f.t)); }
+    for (const p of o.ghost || []) { const e = hyp(p.x - me.pos.x, p.z - me.pos.z), w = .42 * smooth(4, 9, e); p.k += (w - p.k) * (1 - Math.exp(-dt * 3)); p.b.u.seen.value = Math.max(.01, p.k); p.b.g.visible = p.k > .02; if (p.b.g.visible) p.b.four(dt, { speed: 0, run: 0, graze: .5 + .5 * sin(time * .3 + p.t), look: 0, time: time + p.t, stride: 1, gz: [1.75, .45] }); } }
+}
+/* the bones of your last life, round the egg it left. Its name stands there the first time you come near */
+let gr = null; export function grave(q, B) { if (gr) { G.E.scene.remove(gr.b.g); gr.b.free(); } const S = clamp((B.s || .8) * 2.2, 1.5, 3.2), a = Math.atan2(-q[0], -q[1]) + 1.1, d = .5 + .9 * S, b = bones('komodo', q[0] - sin(a) * d, q[1] - cos(a) * d, a, S, .10, null, 1); gr = { b, x: q[0], z: q[1], B, w: G.me.world }; }
+const got = { hunger: 'It starved', fire: 'It burned to death', poison: 'Poison got it', lightning: 'Lightning got it' }; export const who = k => /^(Raung|Buto|Naga Tiga|Jaka)$/.test(k) ? k : /^the/i.test(k) ? k[0].toUpperCase() + k.slice(1) : (/^[aeiou]/i.test(k) ? 'An ' : 'A ') + k.toLowerCase();
+export function visit() { const me = G.me; if (!gr || gr.said || me.world !== gr.w || hyp(gr.x - me.pos.x, gr.z - me.pos.z) > 15) return; gr.said = 1; const k = gr.B.by || ''; G.banner('The bones of your last life', `${gr.B.n}, level ${gr.B.l}. ${got[k] || (k ? who(k) + ' got it' : 'Its best power is still in there')}`); }
+export const list = () => all, lair = () => gr;

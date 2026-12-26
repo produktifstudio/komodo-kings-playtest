@@ -1,7 +1,7 @@
 // What the three giants share: poses on a time line, a back that bends, feet that land, skin that can be bitten, a body you cannot walk through.
 import * as T from 'three';
 import { V, clamp, mix, smooth, rnd, height, wet } from './island.js';
-import * as A from './sound.js';
+import * as A from './sound.js'; import * as RI from './rift.js';
 import { bite as C9 } from './contact.js';
 const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, abs = Math.abs, X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 let G, me, fx; export const init = g => { G = g; me = g.me; fx = g.fx; };
@@ -32,7 +32,7 @@ export function land(b, x, z, k = 1, kind = 'foot', yaw = b.yaw) {
 /* the real steps of the four legs: see gait.js. each(L, i): 0 and 2 are the front feet */
 export function steps(b, each) { const s = b.body.fs9; if (!s || s.w < .5) return; for (let i = 0; i < s.l.length; i++) { const L = s.l[i]; if (L.u < 1) L.up9 = 1; else if (L.up9) { L.up9 = 0; each(L, i); } } }
 /* something hits the ground with all its weight */
-export function crash(x, z, r, c, o = {}) { G.shake(o.shake ?? 1.6); if (o.stop) G.stop(o.stop); A.boom(o.v ?? 1); if (o.slam !== 0) A.slam(); fx.boom(x, z, r, c); G.puff(x, z, 24 + r * 6, { size: 2.4 + r * .1, s: r * .55, v: 2.2 }); for (let i = 0; i < 10 + r * 2; i++) { const a = rnd(6.28), h = height(x, z); fx.spark(x + sin(a) * r * .4, h + .2, z + cos(a) * r * .4, [.42, .34, .26], { v: .8, dx: sin(a) * rnd(3, 8), dz: cos(a) * rnd(3, 8), up: rnd(3, 8), g: 14, size: rnd(.2, .55), life: 1, k: .7 }); } G.scar?.(x, z, r, o.kind || 'crack', o.yaw ?? rnd(6.28), 1); G.smash?.(x, z, o.smash ?? r * .7, o.dx || 0, o.dz || 0, o.big ? { big: 1 } : {}); }
+export function crash(x, z, r, c, o = {}) { G.shake(o.shake ?? 1.6); if (o.stop) G.stop(o.stop); A.boom(o.v ?? 1); if (o.slam !== 0) A.slam(); fx.boom(x, z, r, c); G.wave(x, z, r * .8); if (o.big || o.kind === 'crater') RI.crown(x, z, r * .8, { heat: c[0] - c[2] > .6 && c[1] < .57 * c[0] ? .9 : 0, hold: .45 + .03 * r }); /* the ground gives way */ for (let i = 0; i < 10 + r * 2; i++) { const a = rnd(6.28), h = height(x, z); fx.spark(x + sin(a) * r * .4, h + .2, z + cos(a) * r * .4, [.42, .34, .26], { v: .8, dx: sin(a) * rnd(3, 8), dz: cos(a) * rnd(3, 8), up: rnd(3, 8), g: 14, size: rnd(.2, .55), life: 1, k: .7 }); } G.scar?.(x, z, r, o.kind || 'crack', o.yaw ?? rnd(6.28), 1); G.smash?.(x, z, o.smash ?? r * .7, o.dx || 0, o.dz || 0, o.big ? { big: 1 } : {}); }
 /* a wave or a blow that comes a moment later, in the time of the game */
 const wait = []; export const later = (t, b, f) => wait.push({ t, b, f }), clearAll = () => { wait.length = 0; me.lift9 = 0; };
 export function world(dt) { for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; if (w.b?.dead || w.b?.state === 'gone') { wait.splice(i, 1); continue; } if ((w.t -= dt) <= 0) { wait.splice(i, 1); w.f(); } } }

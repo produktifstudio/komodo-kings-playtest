@@ -14,7 +14,7 @@ function tongues(L, planes, star) {
 }
 const glow = () => shine(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }));
 export function init(g) {
-  G = g; fx = g.fx; if (brass) return; const S = G.E.scene, geo = tongues([[0, .035, [3.4, 2.4, 1.2]], [.22, .15, [3.6, 2.1, .75]], [.55, .10, [1.9, .85, .2]], [1, .01, [.4, .12, .02]]], 2, 10);
+  G = g; fx = g.fx; if (brass) return; const S = G.E.scene, geo = tongues([[0, .035, [3.4, 2.4, 1.2]], [.22, .15, [3.6, 2.1, .75]], [.55, .10, [1.9, .85, .2]], [1, .01, [.4, .12, .02]]], 2, 10); geo.boundingBox = new T.Box3(V(), V(.01, .01, .01)); // fire is no part of a body: without this lens.js takes a lens in the flash for a lens in the tank, and it turns to mist
   for (let i = 0; i < 8; i++) { const m = new T.Mesh(geo, glow()); m.visible = false; m.frustumCulled = false; m.renderOrder = 6; m.t9 = 0; S.add(m); fire.push(m); }
   brass = new T.InstancedMesh(new T.CylinderGeometry(.011, .012, .055, 7), lit(new T.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .85, emissive: 0x3a2408 })), 12); brass.count = 0; brass.frustumCulled = false; S.add(brass); for (let i = 0; i < 12; i++) shells.push({ p: V(), v: V(), r: V(), w: V(), t: 0, n: 0 });
   jetM = glow(); jetG = tongues([[0, .30, [2.2, 4.4, 6.5]], [.18, .42, [2.6, 4.2, 5.6]], [.5, .30, [2.6, 1.7, .9]], [1, .03, [.5, .14, .02]]], 3, 0).rotateX(Math.PI / 2);

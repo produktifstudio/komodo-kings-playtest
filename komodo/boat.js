@@ -23,15 +23,15 @@ const KNEEL = { p: [0, .40, -.10], q: [.10, 0, 0], c: [.26, 0, 0], h: [-.22, 0, 
 export const count = () => boats.reduce((n, b) => n + b.jp.men.length, 0);
 export const live = () => boats;
 /* where a boat can land: from you out to the coast in all directions, best where you look, near, with nothing between. Gives back x, z where the keel stops, and the direction to the sea */
-function lane() {
+export function lane() {
   let best = null; const X = me.pos.x, Z = me.pos.z; for (let i = -10; i <= 10; i++) { const w = i * .16 * (1 + abs(i) * .1), a = G.view.yaw + w + rnd(-.05, .05), s = sin(a), c = cos(a); let r = 34; if (height(X + s * r, Z + c * r) < .1) continue; while (r < 125 && height(X + s * r, Z + c * r) > -.12) r += 1.5; if (r >= 125) continue;
     const x = X + s * (r - 1.5), z = Z + c * (r - 1.5), v0 = -abs(abs(w) - .28) * 1.3 /* beside your own back, not behind it */ - abs(r - 46) * .014 + rnd(.12); if (best && v0 < best.v || slope(x - s * 4, z - c * 4) > .65 || !clear(x - s * 2, z - c * 2, .8) || !clear(x, z, 2.4)) continue;
     for (const k of [0, .4, -.4, .8, -.8]) { const S = sin(a + k), C = cos(a + k); let ok = 1; for (let t = 3; t < RUN + 3 && ok; t += 1.5) { const u = x + S * t, v = z + C * t; if (height(u, v) > (t < 7 ? -.10 : -.4)) ok = 0; else for (const o of near(u, v)) if (hyp(o.x - u, o.z - v) < o.r + 1.3) ok = 0; } if (!ok) continue; const v = v0 - min(3, JE.shut(x, z)) * .12 - abs(k) * .1; if (!best || v > best.v) best = { v, x, z, a: a + k }; break; }
   } return best;
 }
 /* men: fresh from hire(). Gives back true when they are on the water */
-export function land(men) {
-  const l = men.length && men.length <= SEATS.length && lane(); if (!l) return false; const g = hull(), inn = new T.Group(), root = new T.Group(); inn.add(g); root.add(inn); G.E.scene.add(root);
+export function land(men, at) {
+  const l = men.length && men.length <= SEATS.length && (at || lane()); if (!l) return false; const g = hull(), inn = new T.Group(), root = new T.Group(); inn.add(g); root.add(inn); G.E.scene.add(root);
   const b = { x: l.x + sin(l.a) * RUN, z: l.z + cos(l.a) * RUN, yaw: l.a + Math.PI, size: 1, state: 'boat', K: {}, body: { g: root, in: inn }, jp: { men: [], near: 1 }, l, v: 8.5, t: 0, gone: 0, pit: -.10, y: 0, wait: 0 };
   men.forEach((r, i) => { const n = G.beasts.indexOf(r); if (n >= 0) G.beasts.splice(n, 1); r.see = 0; r.jp = { s: SEATS[i][2], t: -1, at: SEATS[i] }; b.jp.men.push(r); }); boats.push(b); place(b, .001); A.engine(.7 * loud(b)); return true;
 }

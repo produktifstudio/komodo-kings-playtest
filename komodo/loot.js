@@ -3,20 +3,21 @@ import * as D from './pods.js';
 import * as A from './sound.js';
 import { TUNE } from './rules.js';
 import { FAM } from './gear.js';
+import * as TA from './tales.js';
 import { CURSES } from './fuse.js';
 import { V, height, wet, slope, clear, clamp, mix, rnd, reach } from './island.js';
 const hyp = Math.hypot, sin = Math.sin, cos = Math.cos, BIG = ['boar', 'cow', 'buffalo', 'bull', 'tiger', 'lion'], FADE = 150, STAY = 25; // an egg that nothing guards is gone after 150 seconds. A dead giant waits 25 seconds for you
 let G, me, X, fly = null; export const init = (g, x) => { G = g; me = g.me; X = x; };
 /* what this life has had so far. It lives in me.loot, so it is saved with the life. kit: how many of the easy eggs were laid, lie: the eggs on the ground, prize: 1 the giant's egg is waiting, 2 you are reading its cards. open: how rare the egg is whose cards you are reading, plus 1. rex, gold: the island and the day of their last egg */
-export const fresh = () => { fly = null; return { on: 0, t: 0, kit: 0, grown: 0, elite: [], big: [], alphas: 0, lie: [], prize: 0, open: 0, rex: 0, gold: 0 }; };
+export const fresh = () => { fly = null; return { on: 0, t: 0, kit: 0, grown: 0, elite: [], big: [], alphas: 0, lie: [], prize: 0, open: 0, rex: 0, gold: 0, leg: 0 }; };
 const put = (q, r, why, o) => q && Object.assign(D.put(...q, r, o?.curse), { why }, o);
 /* a new nest, a new island, or a life you go on with */
 export function start() {
-  const f = fresh(), l = { ...f, ...me.loot }; for (const k in f) if (typeof l[k] !== typeof f[k] || Array.isArray(l[k]) !== Array.isArray(f[k])) l[k] = f[k]; me.loot = l; if (l.on) { for (const q of l.lie) if (q?.length > 3 && q.slice(0, 3).every(Number.isFinite)) q[4] === 'guard' ? guarded(0, 0, q) : put([q[0], q[1]], clamp(q[2] | 0, 0, 4), q[4], { ...CURSES[q[3]] ? { curse: q[3] } : {}, ...q[4] === 'king' ? { big: 1 } : q[4] === 'drop' ? { till: FADE } : {} }); return; }
+  const f = fresh(), l = { ...f, ...me.loot }; for (const k in f) if (typeof l[k] !== typeof f[k] || Array.isArray(l[k]) !== Array.isArray(f[k])) l[k] = f[k]; me.loot = l; if (l.on) { for (const q of l.lie) if (q?.length > 3 && q.slice(0, 3).every(Number.isFinite)) q[4] === 'guard' || q[4] === 'camp' ? guarded(0, 0, q) : (q[4] === 'bones' && TA.grave(q, G.saved.d.last), 0) || put([q[0], q[1]], clamp(q[2] | 0, 0, 4), q[4], { ...CURSES[q[3]] ? { curse: q[3] } : {}, ...q[4] === 'king' ? { big: 1 } : q[4] === 'drop' ? { till: FADE } : {} }); return; }
   l.on = 1; if (me.t > 200 && !l.kit) l.kit = 3; l.t = TUNE.podEvery; if (l.kit >= 3 || me.world > 1) { l.kit = 3; l.grown = 1; guarded(45, 80); return; }
-  l.kit = 2; l.t = TUNE.kit; const w = [70, 26, 4, 0]; put(D.place(17, 30), D.rare(w), 'kit'); put(D.place(40, 75) || D.place(30, 100), D.rare(w), 'kit');
+  l.kit = 2; l.t = TUNE.kit * rnd(.7, 1.5); const w = [70, 26, 4, 0]; put(D.place(17, 30), D.rare(w), 'kit'); { const B = G.saved.d.last, s = D.place(34, 58) || D.place(40, 75) || D.place(30, 100); if (B?.l && s) { put(s, D.rare(w), 'bones'); TA.grave(s, B); } else put(s, D.rare(w), 'kit'); }
 }
-export const save = () => { me.loot.lie = D.pods.filter(p => p.why !== 'boss').map(p => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, p.r, p.curse || '', p.till ? 'drop' : p.why]); };
+export const save = () => { me.loot.lie = D.pods.filter(p => p.why !== 'boss').map(p => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, p.r, p.curse || '', p.till ? 'drop' : p.why]); /* an egg in Jaka's hands lies where he stands when you come back */ for (const b of G.beasts) if (b.jaka?.egg !== undefined && !b.dead && b.state !== 'gone') me.loot.lie.push([...(firm(b.x, b.z) ? [b.x, b.z] : dry(b.x, b.z)).map(v => Math.round(v * 10) / 10), b.jaka.egg, '', 'drop']); };
 /* one egg and the animal that watches it. An alpha watches the good ones. A cursed egg asks its own price on top */
 export function guarded(lo = 45, hi = 90, old) {
   const q = old || D.place(lo, hi) || D.place(lo, 130); if (!q) return null; let r = old ? old[2] : X.rarity([0, 62, 28, 9, 1]), curse = old ? old[3] || undefined : undefined; const free = Object.keys(CURSES).filter(c => !me.curse.includes(c)); if (!old && me.form > 0 && me.curse.length < 2 && rnd() < .14) { curse = free[rnd(free.length) | 0]; r = Math.min(4, r + 1); }
@@ -26,7 +27,7 @@ export function step(dt) { // the clock. A new egg comes only when none is left,
   const l = me.loot; if (!l.grown && me.form > 0) { l.grown = 1; l.t = every(); guarded(45, 70); G.tip('eggs', 'Eggs are rare now', 'Something strong guards every egg. Kings, giants and the best hunters carry one'); }
   for (const p of [...D.pods]) if (p.till && p.t > p.till) { G.puff(p.x, p.z, 8, { size: .6 }); D.drop(p); }
   if ((l.t -= dt) > 0) return; if (l.kit < 3) { l.kit = 3; put(D.place(28, 60), D.rare([70, 26, 4, 0]), 'kit'); l.t = every(); return; }
-  if (me.form < 1) return; const old = D.pods.filter(p => !p.big && (p.t < 200 || hyp(p.x - me.pos.x, p.z - me.pos.z) < 60)); if (old.length) { l.t = 12; return; } for (const p of D.pods.filter(p => !p.big)) D.drop(p); l.t = guarded() ? every() : 5;
+  if (me.form < 1) return; const old = D.pods.filter(p => !p.big && p.why !== 'bones' && (p.t < 200 || hyp(p.x - me.pos.x, p.z - me.pos.z) < 60)); if (old.length) { l.t = 12; return; } for (const p of D.pods.filter(p => !p.big && p.why !== 'bones')) D.drop(p); l.t = guarded() ? every() : 5;
 }
 const every = () => TUNE.podEvery * X.slow();
 /* the nearest dry ground you can walk to. A King may die in the water, a flying hunter over a cliff, and the egg must not be lost there */

@@ -1,0 +1,22 @@
+// The scanned bush has 9,320 triangles: 1,428 leaves of four and 16 stems. Here it becomes three lighter ones: fewer leaves, each a folded diamond of two triangles
+// and as much larger as there are fewer of them, so that the bush stays as full as it was. Stems become thin tubes with three sides.
+import * as T from 'three';
+const { hypot: hyp, sqrt, sin, cos, floor, min, max } = Math, dice = i => { const s = sin(i * 12.9898 + 4.1) * 43758.5453; return s - floor(s); };
+/* leaves, stems, pieces along a stem: near, middle, far */
+const HOW = [[600, 16, 3], [215, 8, 2], [96, 0, 0]];
+export function bushes(g) {
+  const P = g.attributes.position, N = g.attributes.normal, W = g.attributes.uv, I = g.index.array, n = P.count, id = new Map(), of = new Int32Array(n); for (let i = 0; i < n; i++) { const q = `${Math.round(P.getX(i) * 2e4)},${Math.round(P.getY(i) * 2e4)},${Math.round(P.getZ(i) * 2e4)}`; let k = id.get(q); if (k === undefined) id.set(q, k = id.size); of[i] = k; }
+  const up = Int32Array.from({ length: id.size }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, parts = new Map(); for (let i = 0; i < I.length; i += 3) { const a = root(of[I[i]]); up[root(of[I[i + 1]])] = a; up[root(of[I[i + 2]])] = a; } for (let i = 0; i < I.length; i += 3) { const r = root(of[I[i]]); parts.has(r) ? parts.get(r).push(i) : parts.set(r, [i]); }
+  const leaf = [], stem = [], mean = l => { const o = Array(8).fill(0); for (const v of l) [P.getX(v), P.getY(v), P.getZ(v), N.getX(v), N.getY(v), N.getZ(v), W.getX(v), W.getY(v)].forEach((c, j) => { o[j] += c / l.length; }); return o; };
+  for (const p of parts.values()) {
+    if (p.length === 4) { const use = new Map(); for (const i of p) for (let k = 0; k < 3; k++) { const v = I[i + k], q = of[v], e = use.get(q) || [0, v]; e[0]++; use.set(q, e); } if (use.size !== 6) continue; const mid = [...use.values()].filter(e => e[0] === 3).map(e => e[1]); if (mid.length !== 2) continue; // a leaf is a strip: two corners at the stalk, two in the middle, two at the tip
+      const ends = [...use].filter(([, e]) => e[0] < 3).map(([q, e]) => [q, e[1]]), first = ends[0], mate = ends.slice(1).find(o => p.some(i => { const t = [of[I[i]], of[I[i + 1]], of[I[i + 2]]]; return t.includes(o[0]) && t.includes(first[0]); })); if (!mate) continue; const a = [first[1], mate[1]], b = ends.filter(o => o !== first && o !== mate).map(o => o[1]); if (b.length !== 2) continue;
+      const A = mean(a), B = mean(b), out = hyp(A[0], A[2]) < hyp(B[0], B[2]); leaf.push([out ? A : B, mean([mid[0]]), out ? B : A, mean([mid[1]])]); }
+    else if (p.length > 60) { const vs = [...new Set(p.flatMap(i => [I[i], I[i + 1], I[i + 2]]))]; vs.sort((a, b) => P.getY(a) - P.getY(b)); stem.push(vs); } }
+  stem.sort((a, b) => P.getY(b.at(-1)) - P.getY(a.at(-1)));
+  return HOW.map(([L, S, cut]) => {
+    const p = [], q = [], w = [], X = [], pick = leaf.map((l, i) => [dice(i), l]).sort((a, b) => a[0] - b[0]).slice(0, L), k = sqrt(leaf.length / max(1, pick.length)) * .96, put = (v, x, y, z) => { const r = hyp(x, y * .55, z) || 1; /* a bush is lit as one mass: half its own way, half away from the middle */ let a = v[3] + x / r, b = v[4] + y * .55 / r, c = v[5] + z / r; const e = hyp(a, b, c) || 1; p.push(x, y, z); q.push(a / e, b / e, c / e); w.push(v[6], v[7]); };
+    for (const [, l] of pick) { const o = l[0], b = p.length / 3; for (const v of l) put(v, o[0] + (v[0] - o[0]) * k, max(-.02, o[1] + (v[1] - o[1]) * k), o[2] + (v[2] - o[2]) * k); X.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    for (const vs of stem.slice(0, S)) { const b = p.length / 3, m = vs.length / (cut + 1); for (let j = 0; j <= cut; j++) { const l = vs.slice(floor(j * m), max(floor(j * m) + 1, floor((j + 1) * m))), c = mean(l), r = min(.012, l.reduce((s, v) => s + hyp(P.getX(v) - c[0], P.getZ(v) - c[2]), 0) / l.length * .8) * (1 - .3 * j / cut); for (let a = 0; a < 3; a++) { const t = a * 2.094; put([0, 0, 0, sin(t), 0, cos(t), c[6], c[7]], c[0] + sin(t) * r, c[1], c[2] + cos(t) * r); } } for (let j = 0; j < cut; j++) for (let a = 0; a < 3; a++) { const s = b + j * 3 + a, t = b + j * 3 + (a + 1) % 3; X.push(s, t, t + 3, s, t + 3, s + 3); } }
+    const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(q, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(w, 2)); o.setIndex(X); o.computeBoundingBox(); o.computeBoundingSphere(); return o; });
+}

@@ -50,8 +50,10 @@ const late = f => Object.fromEntries([1, 2, 3, 4].map(i => [5 + i, f(i)])), MORE
   goliath: { 2: { lf: 1.10, lh: 1.02, wf: 1.10, wh: 1.06, be: [1.36, 1.0] }, 3: { lf: 1.0, lh: .90, ch: [1.70, 1.42], an: [9, 7, -6, -6, -2], sk: { hump: .075 } }, 4: { lf: 1.06, lh: .92, wf: 1.92, wh: 1.74, ch: [2.46, 1.52], be: [2.44, 1.32], hi: [1.96, 1.28] }, 5: { lf: 1.20, lh: .96, ta: [1.9, 1.9, 2.15, 2.8, 3.9] }, ...late(i => ({ lf: 1.20 + .05 * i, lh: .96 + .04 * i, wf: 1.90 + .05 * i, wh: 1.76 + .05 * i, ch: [2.46 + .06 * i, 1.68 + .07 * i], hi: [1.92 + .10 * i, 1.30 + .06 * i], ta: [1.9, 1.9, 2.15, 2.8, 3.9].map(v => v * (1 + .04 * i)) })) },
   raptor: { ...late(i => ({ ch: [.94 + .06 * i, 1.20 + .05 * i], hi: [.96 + .05 * i, 1.22 + .04 * i], tf: .76 + .06 * i, th: 1.54 + .05 * i })) },
   hydra: { 3: { fan: [1.12, 1.06] }, 4: { fan: [1.0, 1.0] }, 5: { fan: [1.10, 1.28] }, ...late(i => ({ fan: [1.10 + .05 * i, 1.28 + .09 * i], hi: [1.46 + .07 * i, 1.34 + .04 * i] })) },
-  drake: { 3: { ajar: .41 }, 4: { ajar: .42 }, 5: { ajar: .42 }, ...late(i => ({ ajar: .36, ch: [1.42 + .06 * i, 1.36 + .05 * i] })) } };
+  drake: { 2: { ajar: .41 }, 3: { ajar: .41 }, 4: { ajar: .42 }, 5: { ajar: .42 }, ...late(i => ({ ajar: .36, ch: [1.42 + .06 * i, 1.36 + .05 * i] })) } };
 const own9 = (id, a) => { const r = AGES[id][Math.min(4, a - 1)], m = MORE[id][Math.min(9, a)]; return m ? { ...r, ...m, sk: { ...r.sk, ...m.sk } } : r; };
+/* a body between two ages: bones, thickness, posture and colours are on their way, the sculpted skin, the eyes and the way it stands are still those of the younger one */
+const way = (a, b, t) => ({ ...blend(a, b, t), sk: a.sk, eye: a.eye, lid: a.lid, bip: a.bip, kf: a.kf, kh: a.kh, ha: a.ha, wob: a.wob, ct: { ...blend(a.ct, b.ct, t), kind: a.ct.kind } });
 const blend = (a, b, t) => typeof a === 'number' ? mix(a, b, t) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], t)) : Object.fromEntries(Object.keys(a).map(k => [k, k === 'kind' ? b[k] : blend(a[k], b[k], t)]));
 
 /* claws and small horns that belong to the body itself. The crown, back, tail and wing places stay free for what you ate */
@@ -70,8 +72,10 @@ function thorns(id, a) {
 }
 const J = Math.PI / 180, POS = ['hip', 'belly', 'chest', 'neck', 'head'], X = new T.Vector3(1, 0, 0), v = new T.Vector3(), q0 = new T.Quaternion(), Zp = new T.Vector3(0, 0, 1);
 /* bends the skeleton b into one age. Without an age (rivals, Kings) k says how far from a plain komodo to the form of a Dragon */
-export function grown(b, id, k, age) {
+export function grown(b, id, k, age) { // age 1.3 is a Juvenile, three tenths of the way to a Prowler
+  const on9 = age ? age % 1 : 0; age = age && Math.floor(age);
   let S = !id ? age ? PLAIN : BABY : age ? own9(id, age) : k > 1 ? blend(AGES[id][3], AGES[id][4], (k - 1) / .12) : blend(PLAIN, AGES[id][3], k), rival = age === null, key = (id || 'baby') + (age === null ? 'k' + k.toFixed(2) : Math.min(5, age)), R = b.rest, R0 = b.rest0, B = b.b, j = b.j9;
+  if (on9) S = way(S, id ? own9(id, age + 1) : PLAIN, on9);
   if (id === 'hydra') S = { ...S, nk: 1 + (S.nk - 1) * .55, an: [S.an[0], S.an[1], S.an[1] * .6, 0, 0] }; // evo/hydra.js lifts every neck itself, so the shoulders stay low
   if (rival) S.bip = S.bip > .7 ? 1 : 0; // halfway up would leave its hands in the air
   const Z = z => z > .42 ? .42 * S.bk + (z - .42) * S.nk : z > -.2 ? z * S.bk : -.2 * S.bk + (z + .2) * S.tl, dy = (S.lh - 1) * (.30 + .15 * S.bip) - (1 - S.bip) * Math.max(0, S.wh - 1) * .05;

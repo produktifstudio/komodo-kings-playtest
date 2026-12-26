@@ -9,6 +9,7 @@ import * as W from './weather.js';
 import * as D from './pods.js';
 import * as DU from './duel.js';
 import * as DS from './dust.js';
+import * as SH from './shots.js';
 import * as A from './sound.js';
 const { height, wet, slope, near, clear, slide, clamp, mix, smooth, rnd, POND, SEA, ICE, LAND } = I, { sin, cos, hypot: hyp, min, max, abs, PI } = Math, turn = (a, b) => { const d = (b - a) % 6.28318; return d > PI ? d - 6.28318 : d < -PI ? d + 6.28318 : d; };
 /* what the rest of the game reads. w: how strong the law is now. sight: nobody sees farther. hear: how well animals hear. hid: how much it hides you. lose: metres hunters are wrong about you. breath: how fast yours comes back */
@@ -56,7 +57,7 @@ export const LAW = {
         if (k > .5 && d < 34 && rnd() < dt * 3.4) G.puff(x, z, 1, { size: 1.5 * e.s, s: .5, v: 1.2 });
       }
       if (me.bite > (o.bite || 0) && (o.took || 0) < 4) { const h = G.mouth(); let e = null, ed = .7 + 1.1 * S0; for (const q of o.herd) if (!q.out && q.x !== undefined && (q.h.kind === 'deer' || me.form > 3)) { const d = hyp(q.x - h.x, q.z - h.z) - q.r; if (d < ed) { ed = d; e = q; } } if (e) { e.out = 1; o.took = (o.took || 0) + 1; const b = G.make(e.h.kind, e.x, e.z, { alpha: 0 }); b.hp *= .6; b.yaw = e.a; b.speed = V9 * .8; b.scare({ x: e.x - sin(e.a), z: e.z - cos(e.a) }); o.slow.push(b); o.hit.add(b); } } o.bite = me.bite;
-      for (const h of W.herds) W.count(h, f - LONG < o.len ? h.n : 0); if ((o.nT = (o.nT || 0) - dt) < 0) { o.nT = .3; o.near9 = Q().filter(b => !b.K.boss && b.kind !== 'king' && !b.K.car && !['deer', 'buffalo', 'fawn'].includes(b.kind) && !b.K.sky); for (const b of Q()) if (!b.K.hunts && b.state === 'graze' && !o.slow.includes(b)) { const [x, z, a] = along(R, f + 6); if (hyp(b.x - x, b.z - z) < 13) b.scare({ x: x - sin(a) * 5, z: z - cos(a) * 5 }); } }
+      for (const h of W.herds) W.count(h, f - LONG < o.len ? h.n : 0); if ((o.nT = (o.nT || 0) - dt) < 0) { o.nT = .3; o.near9 = Q().filter(b => !b.K.boss && b.kind !== 'king' && !b.K.car && !['deer', 'buffalo', 'fawn', 'calf'].includes(b.kind) && !b.K.sky && b.nat9?.s !== 'calm'); for (const b of Q()) if (!b.K.hunts && b.state === 'graze' && !o.slow.includes(b)) { const [x, z, a] = along(R, f + 6); if (hyp(b.x - x, b.z - z) < 13) b.scare({ x: x - sin(a) * 5, z: z - cos(a) * 5 }); } }
       // the dust hangs over the way it came for some seconds
       if ((o.dT -= dt) < 0 && f - LONG < o.len) { o.dT = .085; const s = f - rnd(-1, LONG + 6), [x, z] = along(R, s), q = rnd(-8, 8); if (s > 0 && s < o.len) W.cloud(x + cos(along(R, s)[2]) * q, height(x, z) + rnd(.6, 2.2), z - sin(along(R, s)[2]) * q, { s: rnd(4.5, 9), life: rnd(4.5, 7), a: rnd(.34, .55), vx: sin(l.a) * -1.4, vz: cos(l.a) * -1.4, vy: .5 }); }
       let dd = 99, ds = 0; for (let i = 0; i < R.length; i += 2) { const d = hyp(R[i][0] - me.pos.x, R[i][1] - me.pos.z); if (d < dd) { dd = d; ds = i * 2; } } const lag = f - ds, in9 = smooth(11, 6, dd) * smooth(-3, 3, lag) * smooth(LONG + 44, LONG + 26, lag); S.hid = o.in9 = (o.in9 || 0) + (in9 - (o.in9 || 0)) * min(1, dt * 2.5); if (in9 > .5) G.tip('dust', 'In the dust', 'Nobody sees you in here');
@@ -111,7 +112,9 @@ export const LAW = {
     step(dt, l, t) {
       A.weather(.30, 100, .8); const c = LAND.crater; if (c && rnd() < dt * 6) fx.burst(c.x + rnd(-5, 5), c.y + 1, c.z + rnd(-5, 5), [1, .4, .08], 10, { v: 6, up: 16, g: 7, size: 1, life: 2.4, k: 5 });
       if ((o.b -= dt) < 0) { o.b = rnd(.8, 1.35); const near9 = Q().filter(b => dist(b) > 5 && dist(b) < 34 && !b.K.sky && !b.K.gulp), l0 = near9.filter(b => b.K.hunts), b = rnd() < .62 ? rnd() < .6 && l0.length ? l0[rnd(l0.length) | 0] : near9[rnd(near9.length) | 0] : null, a = rnd(6.28), d = rnd(6, 20), lead = b ? b.speed * 1.3 : 0, x = b ? b.x + sin(b.yaw) * lead : me.pos.x + sin(a) * d, z = b ? b.z + cos(b.yaw) * lead : me.pos.z + cos(a) * d; if (wet(x, z) < .3) { G.strike(x, z, 2.1, 1.5, 5 + 4.5 * me.form, 'ember', { x: LAND.crater?.x || 0, z: LAND.crater?.z || 0, title: 'the mountain', K: { name: 'the mountain' } }, 2); o.rocks ||= []; o.rocks.push({ x, z, t: 1.5 }); } }
-      if (o.rocks) for (let i = o.rocks.length - 1; i >= 0; i--) { const q = o.rocks[i], y = height(q.x, q.z) + q.t * 26, a = LAND.crater ? Math.atan2(LAND.crater.x - q.x, LAND.crater.z - q.z) : 0; for (let j = 0; j < 4; j++) { const u = j * .012; fx.spark(q.x + sin(a) * (q.t + u) * 13 + rnd(-.25, .25), y + u * 26 + rnd(-.3, .3), q.z + cos(a) * (q.t + u) * 13 + rnd(-.25, .25), j ? [1, .34, .06] : [1, .75, .3], { v: .3, up: 1, size: j ? 1.5 : 2.6, life: j ? .7 : .12, k: j ? 4 : 7 }); } if ((q.t -= dt) < 0) o.rocks.splice(i, 1); }
+      if (o.rocks) for (let i = o.rocks.length - 1; i >= 0; i--) { const q = o.rocks[i], y = height(q.x, q.z), a = LAND.crater ? Math.atan2(LAND.crater.x - q.x, LAND.crater.z - q.z) : 0, s = sin(a) * 13, c = cos(a) * 13; // a stone on fire, thrown out of the crater
+        if (q.t > .02) SH.meteor(q.x + s * q.t, y + q.t * 26 + .3, q.z + c * q.t, v9.set(-s, -26, -c), 1.5 - q.t + q.x, .42, dt, 1);
+        if ((q.t -= dt) < 0) { o.rocks.splice(i, 1); SH.shatter(q.x, y, q.z, v9.set(-s, -26, -c), .42); } }
     },
     look: k => ({ k }), endstep(dt, t, k) { A.weather(.3 * k, 90, .8); }, stop() { o.rocks = null; }
   },
@@ -152,9 +155,9 @@ const hard = () => X.hit(); // damage() multiplies with danger and the island. A
 /* ---------- the sky slides from the island's own look to the look of the law, and exactly back ---------- */
 const v9 = new T.Vector3(); function look(q) {
   const E = G.E, B = LAND.b, Y = L.sky, k = clamp(q.k) * (Y.mix ?? 1), h = q.haze || 0; if (k <= .0005 && h <= .0001) { if (base) { plain(); } return; } base = 1;
-  B.sky.forEach((c, i) => U.sky.value[i].set(...c).lerp(v9.set(...Y.s[i]), k)); U.cloud.value = mix(B.cloud, Y.cloud ?? B.cloud, k); E.sun.intensity = B.sun[1] * mix(1, Y.sun, k); E.scene.environmentIntensity = B.env * mix(1, Y.env, k); E.scene.fog.density = max(mix(B.fog, Y.fog ?? B.fog, k), h); U.haze.value = clamp(h * 30); U.clear.value = h > 0 ? G.view.d * 1.15 * min(1, h * 12) : 0; if (Y.tone) E.fx.tone = B.tone.map((v, i) => mix(v, v * Y.tone[i], k));
+  B.sky.forEach((c, i) => U.sky.value[i].set(...c).lerp(v9.set(...Y.s[i]), k)); U.cloud.value = mix(B.cloud, Y.cloud ?? B.cloud, k); E.sun.intensity = B.sun[1] * mix(1, Y.sun, k); E.scene.environmentIntensity = B.env * mix(1, Y.env, k); E.scene.fog.density = max(mix(B.fog, Y.fog ?? B.fog, k), h); U.storm.value = max(0, E.scene.fog.density - B.fog); U.haze.value = clamp(h * 30); U.clear.value = h > 0 ? G.view.d * 1.15 * min(1, h * 12) : 0; if (Y.tone) E.fx.tone = B.tone.map((v, i) => mix(v, v * Y.tone[i], k));
 }
-function plain() { const E = G.E, B = LAND.b; base = null; B.sky.forEach((c, i) => U.sky.value[i].set(...c)); U.cloud.value = B.cloud; E.sun.intensity = B.sun[1]; E.scene.environmentIntensity = B.env; E.scene.fog.density = B.fog; E.fx.tone = B.tone; U.clear.value = U.haze.value = 0; }
+function plain() { const E = G.E, B = LAND.b; base = null; B.sky.forEach((c, i) => U.sky.value[i].set(...c)); U.cloud.value = B.cloud; E.sun.intensity = B.sun[1]; E.scene.environmentIntensity = B.env; E.scene.fog.density = B.fog; E.fx.tone = B.tone; U.clear.value = U.haze.value = U.storm.value = 0; }
 
 /* ---------- one law from the first sign to the last ---------- */
 export function init(g, x, hT) { G = g; me = g.me; fx = g.fx; X = x; W.init(g, hT); W.makeHerd(V9); }
@@ -193,5 +196,5 @@ function rules(dt) {
   if (there && !me.held && !me.leap) load(me, S0 * .62, me.speed); for (const b of G.beasts) if (!b.dead && b.state !== 'gone' && !b.K.sky && (b.K.r > .6 || b.K.body)) load(b, heavy(b), b.speed); W.ices(cr);
 }
 function fell(q) { if (q === me) { G.damage(me.max * .05 / hard(), { x: me.pos.x, z: me.pos.z, title: 'the ice', K: { name: 'the ice' } }, 0); warmT = 0; me.stt ||= {}; me.stt.chil = max(me.stt.chil || 0, 2.5); return; }
-  G.say(q, 'BROKE THROUGH', '#a8dcf5', 32, 2.4 * min(3, q.size)); G.event('stun'); if (q.K.boss) { if (q.state === 'fight' && !q.grip && !me.held) { q.leg = 0; q.hurt(1, { by: 'other' }); } return; } q.hurt(q.max * (q.kind === 'king' ? .04 : .16), { plain: 1, src: 'Thin ice', magic: 1 }); if (q.dead || q.state === 'gone') return; q.chill = max(q.chill, 7); if (q.kind === 'king' || q.kind === 'rival') DU.topple(q, 2.2); else { q.state = 'stun'; q.t = 3.6; q.speed = 0; q.charge = 0; } }
+  G.say(q, 'BROKE THROUGH', '#a8dcf5', 32, 2.4 * min(3, q.size)); G.event('stun'); if (q.K.boss) { if (q.state === 'fight' && !q.grip && !me.held) { q.leg = 0; q.hurt(1, { by: 'other' }); } return; } q.hurt(q.max * (q.kind === 'king' ? .04 : .16), { plain: 1, src: 'Thin ice', magic: !!q.K.nat }); if (q.dead || q.state === 'gone') return; q.chill = max(q.chill, 7); if (q.kind === 'king' || q.kind === 'rival') DU.topple(q, 2.2); else { q.state = 'stun'; q.t = 3.6; q.speed = 0; q.charge = 0; } }
 export const path = () => o.R, fish = () => o.fish || [], parts = n => W.part(n); // for the tests

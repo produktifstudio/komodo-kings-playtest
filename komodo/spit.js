@@ -1,9 +1,9 @@
 // The ranged attack. Right click or R fires it, and it takes the element of your strongest family.
 // Bites load it again, so fights go close, far, close. Venom points make it hit harder, Strength points are for bites.
 import { V, clamp, rnd, height, slide } from './island.js';
-import { FAM } from './gear.js';
+import { FAM } from './gear.js'; import { holds } from './affin.js';
 import { shown } from './natives.js';
-import * as A from './sound.js'; import * as SH from './shots.js'; import * as DS from './dust.js';
+import * as A from './sound.js'; import * as SH from './shots.js'; import * as DS from './dust.js'; import * as FL from './flame.js'; import { hid } from './cunning.js';
 const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > 3.14159) d -= 6.28318; if (d < -3.14159) d += 6.28318; return d; };
 let G, me, fx; const shots = []; let flame = null;
 export const init = g => { G = g; me = g.me; fx = g.fx; }, clearAll = () => { shots.length = 0; flame = null; };
@@ -13,7 +13,7 @@ const mid = b => V(b.x, height(b.x, b.z) + (b.air || 0) + .55 * b.size * (b.K.gu
 const mouth = () => V(me.pos.x + sin(me.yaw) * .95 * me.size, me.pos.y + (me.up || 0) + .50 * me.size, me.pos.z + cos(me.yaw) * .95 * me.size);
 const near = (p, r) => G.beasts.filter(b => live(b) && hyp(b.x - p.x, b.z - p.z) < r + b.K.r * (b.K.boss ? 1.4 : 1) && Math.abs(mid(b).y - p.y) < r + .9 * b.size);
 /* the animal closest to where you look, flying ones too */
-export function target(yaw, R = 22) { let best = null, s = 9; for (const b of G.beasts) { if (!live(b) || b.K.nat && !shown(b)) continue; const dx = b.x - me.pos.x, dz = b.z - me.pos.z, d = hyp(dx, dz) - b.K.r; if (d > R || d < .2) continue; const a = Math.abs(turn(yaw, Math.atan2(dx, dz))); if (a > .42 && !(d < 4 && a < .8)) continue; const q = a * 2.4 + d / R - (b.K.hunts ? .25 : 0); if (q < s) { s = q; best = b; } } return best; }
+export function target(yaw, R = 22) { let best = null, s = 9; for (const b of G.beasts) { if (!live(b) || b.K.nat && !shown(b) || b.kind === 'king' && hid(b) || b.tc?.k === 'lie') continue; const dx = b.x - me.pos.x, dz = b.z - me.pos.z, d = hyp(dx, dz) - b.K.r; if (d > R || d < .2) continue; const a = Math.abs(turn(yaw, Math.atan2(dx, dz))); if (a > .42 && !(d < 4 && a < .8)) continue; const q = a * 2.4 + d / R - (b.K.hunts ? .25 : 0); if (q < s) { s = q; best = b; } } return best; }
 function hurt(b, k, f, o = {}) {
   let d = G.ranged() * k * (b.alpha?.includes('armor') ? .5 : 1); const up = b.K.sky && b.air > 1, open = b.kind === 'titan' && b.act?.k === 'beam' && b.act.t < 1.5;
   if (open) { b.act = null; b.cool = 2.4; b.leg -= b.legM * .3; d *= 4; G.say(b, 'BACKFIRE', '#ffd66b', 40, 5); fx.boom(b.x, b.z, 7, [1, .5, .12]); A.boom(1); G.shake(1); G.event('backfire'); }
@@ -37,11 +37,11 @@ export function fire(yaw) {
 }
 export function step(dt) {
   me.shotCool = Math.max(0, (me.shotCool || 0) - dt); me.spitT = Math.max(0, (me.spitT || 0) - dt); me.sac = Math.min(max(), (me.sac ?? 3) + dt * .10);
-  if (flame) { const F = flame; F.t -= dt; const h = mouth(), S = me.size, R = 4.6 + 2.6 * S; DS.breath(h, me.yaw, .27, R * 2.1, R * 1.05, FAM.ember.c, 0, dt * 85 + rnd() | 0, -.05); if (rnd() < dt * 50) { const w = me.yaw + rnd(-.26, .26), v = rnd(9, 13) * (.7 + .3 * S); fx.spark(h.x, h.y, h.z, [1, .6, .18], { v: .8, dx: sin(w) * v, dz: cos(w) * v, dy: rnd(-.6, 1.4), size: .07, life: R / v, g: 2 }); } if ((F.k -= dt) < 0) { F.k = .13; fx.flash(h.x + sin(me.yaw) * 2, h.y, h.z + cos(me.yaw) * 2, [1, .45, .1], 40, .16); for (const b of G.beasts) { if (!live(b) || b.air > 5) continue; const d = hyp(b.x - me.pos.x, b.z - me.pos.z), w = Math.atan2(b.x - me.pos.x, b.z - me.pos.z); if (d < R + b.K.r && Math.abs(turn(me.yaw, w)) < .42 + b.K.r / Math.max(1, d)) { hurt(b, .30, 'ember', { quiet: F.n > 0 }); G.burn(b, 3, G.ranged() * .16); } } F.n++; } if (F.t < 0) flame = null; }
+  if (flame) { const F = flame; F.t -= dt; const h = mouth(), S = me.size, R = 4.6 + 2.6 * S; DS.breath(h, me.yaw, .27, R * 2.1, R * 1.05, FAM.ember.c, 0, dt * 85 + rnd() | 0, -.05); FL.breath('spit', h.x, h.y, h.z, me.yaw, -.05, FL.fan(.95 * S, .42, R - .95 * S), R - .95 * S, dt, 0, 0); if (rnd() < dt * 50) { const w = me.yaw + rnd(-.26, .26), v = rnd(9, 13) * (.7 + .3 * S); fx.spark(h.x, h.y, h.z, [1, .6, .18], { v: .8, dx: sin(w) * v, dz: cos(w) * v, dy: rnd(-.6, 1.4), size: .07, life: R / v, g: 2 }); } if ((F.k -= dt) < 0) { F.k = .13; fx.flash(h.x + sin(me.yaw) * 2, h.y, h.z + cos(me.yaw) * 2, [1, .45, .1], 40, .16); for (const b of G.beasts) { if (!live(b) || b.air > 5) continue; const d = hyp(b.x - me.pos.x, b.z - me.pos.z), w = Math.atan2(b.x - me.pos.x, b.z - me.pos.z); if (d < R + b.K.r && Math.abs(turn(me.yaw, w)) < .42 + b.K.r / Math.max(1, d)) { hurt(b, .30, 'ember', { quiet: F.n > 0 }); G.burn(b, 3, G.ranged() * .16); } } F.n++; } if (F.t < 0) flame = null; }
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i], p = s.p; s.t -= dt; if (s.g) s.v.y -= s.g * dt; if (s.home && s.b && live(s.b)) { const w = mid(s.b).sub(p).normalize().multiplyScalar(17); s.v.lerp(w, 1 - Math.exp(-dt * 6)); } p.addScaledVector(s.v, dt); put(s); SH.fly(s, dt, 1); let on = 0, end = s.t < 0 || p.y < height(p.x, p.z) - .05;
     if (s.f === 'void') { for (const b of near(p, 3.2)) if (!b.K.boss && b.kind !== 'king' && !b.K.sky) { const q = slide(b.x, b.z, (p.x - b.x) * dt * 2.2, (p.z - b.z) * dt * 2.2, b.K.r, .5); b.x = q[0]; b.z = q[1]; } if ((s.z0 -= dt) < 0) { s.z0 = .24; for (const b of near(p, 1.5)) hurt(b, .34, 'void'); } }
-    else if (!end) for (const b of near(p, .35 + .1 * me.size)) { if (s.n.has(b)) continue; s.n.add(b); end = true; on = 1; if (s.f !== 'venom') { hurt(b, s.f === 'frost' ? .42 : .50, s.f); if (s.f === 'frost' && live(b)) b.chill = Math.max(b.chill || 0, 3); if (s.f === 'spirit') G.heal(me.max * .02); A.bite(.4); } break; }
+    else if (!end) for (const b of near(p, .35 + .1 * me.size)) { if (s.n.has(b)) continue; s.n.add(b); end = true; on = 1; if (s.f !== 'venom') { hurt(b, s.f === 'frost' ? .42 : .50, s.f); if (s.f === 'frost' && live(b) && holds(b, 'frost')) b.chill = Math.max(b.chill || 0, 3); if (s.f === 'spirit') G.heal(me.max * .02); A.bite(.4); } break; }
     if (end) { if (s.f === 'venom') { fx.boom(p.x, p.z, 1.7, FAM.venom.c); A.play('dig', .7, 1.3); for (const b of near(p, 1.7)) hurt(b, .62, 'venom', { venom: 2 }); } else SH.hit(s, on, 1); shots.splice(i, 1); }
   }
 }

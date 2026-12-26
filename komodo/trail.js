@@ -2,12 +2,12 @@
 import * as T from 'three';
 import { U, SUN } from './engine.js';
 import { height, wet, soil, tall, clamp, mix, smooth, rnd, LAND, POND, HUNT } from './island.js';
-import * as DS from './dust.js';
+import * as DS from './dust.js'; import { toss } from './smash.js';
 const { sin, cos, abs, min, max, hypot: hyp, exp, atan2 } = Math, NR = 40, V0 = new T.Vector3(), old = [];
 let G, me, M, at, bt, ri = 0, now = 0, yaw = 0, sp = 0, was = {}, turnT = 0, ripT = 0, tx, tz, wind = null, px = 0, pz = 0, run = 0, gone = 0;
 /* how much the ground gives: sand, bare earth and snow a lot, grass little, rock hardly any */
 const loose = (x, z) => { const [s, r, t, d] = soil(x, z); return clamp(.42 + .5 * s + .6 * d + .55 * LAND.b.snow - .3 * t - .45 * r, .12, 1); };
-const level = (x, z) => hyp(x - POND.x, z - POND.z) < POND.r + 5 ? POND.y : 0;
+const level = (x, z) => hyp(x - POND.x, z - POND.z) < POND.r + 2 ? POND.y : 0;
 /* a ring that runs out over the water. r0 to r1 in metres, life in seconds. Rings that lie on each other get weaker, so many never make a plate of light */
 export function ripple(x, z, r0, r1, life, k = 1) { if (wet(x, z) < .03) return; let c = 0; for (let i = 0; i < NR; i++) { const u = (now - at.getW(i)) / bt.getZ(i); if (u >= 0 && u < 1) c += bt.getW(i) * (1 - u) * max(0, 1 - hyp(at.getX(i) - x, at.getZ(i) - z) / max(r1, bt.getY(i))); } k /= 1 + .8 * c; ri = (ri + 1) % NR; at.setXYZW(ri, x, level(x, z) + .035, z, now); bt.setXYZW(ri, r0, r1, life, k); at.needsUpdate = bt.needsUpdate = true; }
 export function init(g) {
@@ -32,11 +32,11 @@ export function step(dt) {
   for (let i = 0; i < 3; i++) { const q = i ? old[min(old.length - 1, [0, 5, 14][i])] : [x, z, now, old[0][3]]; T0[i].set(q[0], q[1], q[3] * max(0, 1 - (now - q[2]) / 1.55), S); }
   if (!on) wind = null; if (!on || dt <= 0) return;
   // feet
-  const s = body.fs9; if (s && !air && s.w > .3) for (const L of s.l) { const down = L.u >= 1 && L.tr9 < 1; L.tr9 = L.u; if (!down || v < .6) continue; const lw = wet(L.x, L.z); if (lw > .02) { if (run < .6) continue; ripple(L.x, L.z, .08 * S, (.55 + .10 * v) * S, .9, .8); DS.puff(L.x, L.z, v > 4 ? 4 : 2, { size: .30 + .32 * S, s: .12 * S, v: .5 + .22 * v, dx: f * v * .15, dz: g * v * .15 }); } else if (v > 3.6) { const o = (L.x - x) * g - (L.z - z) * f > 0 ? 1 : -1, b = .10 * v; kick(L.x, L.z, .8, S, -f * b + g * o * .5, -g * b - f * o * .5); } }
+  const s = body.fs9; if (s && !air && s.w > .3) for (const L of s.l) { const down = L.u >= 1 && L.tr9 < 1; L.tr9 = L.u; if (!down || v < .6) continue; const lw = wet(L.x, L.z); if (lw > .02) { if (run < .6) continue; ripple(L.x, L.z, .08 * S, (.55 + .10 * v) * S, .9, .8); DS.puff(L.x, L.z, v > 4 ? 4 : 2, { size: .30 + .32 * S, s: .12 * S, v: .5 + .22 * v, dx: f * v * .15, dz: g * v * .15 }); } else if (v > 3.6) { const o = (L.x - x) * g - (L.z - z) * f > 0 ? 1 : -1, b = .10 * v; kick(L.x, L.z, .8, S, -f * b + g * o * .5, -g * b - f * o * .5); toss(L.x, L.z, (.25 + .12 * v) * Math.sqrt(S), S, { dx: -f * v * .30, dz: -g * v * .30, v: .9, up: 1.2 + .28 * v, r: .11 * S }); } }
   // a hard turn throws it outwards, a sudden stop forwards
   if (!air && w < .02 && (turnT -= dt) < 0) { if (abs(r) > 1.6 && v > 3.4) { turnT = .045; const o = r > 0 ? -1 : 1, k = min(1, abs(r) / 3.6); kick(x - f * .30 * S + g * o * .34 * S, z - g * .30 * S - f * o * .34 * S, 1, S, g * o * 2.6 * k + f * v * .25, -f * o * 2.6 * k + g * v * .25, .8 + .4 * k); } else if (slow > 13 && v > 1.6) { turnT = .05; const o = rnd() > .5 ? 1 : -1; kick(x + f * .30 * S + g * o * .28 * S, z + g * .30 * S - f * o * .28 * S, 1, S, f * v * .5 + g * o * .8, g * v * .5 - f * o * .8); } }
   // the start of a dash, a leap or a flight, and coming down from it
-  const fast = me.dash > 0 || me.leap || me.glide > 0, dash = me.dash > 0 && !was.dash, up = (me.glide > 0 || me.leap) && !was.up, down = !(me.glide > 0 || me.leap) && was.up; if (dash && !(w > .02)) for (let i = 0; i < 6; i++) { const o = (i / 5 - .5) * 1.5, a = f * cos(o) + g * sin(o), b = g * cos(o) - f * sin(o); kick(x - a * .30 * S, z - b * .30 * S, 1, S, -a * (2.2 + S), -b * (2.2 + S), 1.05); }
+  const fast = me.dash > 0 || me.leap || me.glide > 0, dash = me.dash > 0 && !was.dash, up = (me.glide > 0 || me.leap) && !was.up, down = !(me.glide > 0 || me.leap) && was.up; if (dash && !(w > .02)) { toss(x, z, 6, S, { dx: -f * 3.4, dz: -g * 3.4, v: 2.2, up: 2.8 }); for (let i = 0; i < 6; i++) { const o = (i / 5 - .5) * 1.5, a = f * cos(o) + g * sin(o), b = g * cos(o) - f * sin(o); kick(x - a * .30 * S, z - b * .30 * S, 1, S, -a * (2.2 + S), -b * (2.2 + S), 1.05); } } if (up || down) toss(x, z, up ? 8 : 9, S, { v: up ? 3.2 : 4.6, up: up ? 3.4 : 4, r: (up ? .6 : .9) * S });
   if (up || down && me.path === 'drake') { DS.puff(x, z, up ? 16 : 10, { out: .55 * S, v: (up ? 4.2 : 2.8) * S + 1, size: .22 + .80 * S, l: 1.5, kind: w > .02 ? undefined : DS.HAZE, pale: 1 }); if (w > .02) ripple(x, z, .4 * S, 3 * S, 1.3); } if (dash && w > .02) { ripple(x, z, .3 * S, 2.2 * S, 1.1, 1.2); DS.puff(x, z, 10, { size: .4 + .4 * S, s: .3 * S, v: 2.2, dx: -f * 1.5, dz: -g * 1.5 }); }
   was.dash = me.dash > 0; was.up = me.glide > 0 || !!me.leap; if (fast) lines(S, me.glide > 0 ? 2.3 : 1); else wind = null;
   // the wake: rings that overlap make the V by themselves
@@ -46,5 +46,4 @@ export function step(dt) {
 }
 /* a tail strike presses the grass round you flat for a moment */
 export const wide = () => me.whip > 0 ? 1 + 1.5 * smooth(.46, .34, me.whip) * smooth(0, .14, me.whip) : 1;
-/* the colour of the band that a tail leaves: the power, but in the light of this place */
-export const band = c => { const L = DS.LI.value, m = .75 / max(.2, L.x, L.y, L.z); return [0, 1, 2].map(i => mix(c[i], .9, .45) * L.getComponent(i) * m); };
+

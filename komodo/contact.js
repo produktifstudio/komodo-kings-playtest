@@ -18,7 +18,7 @@ export function spot(body, x, y, z, fx, fz, S, hi = 99) {
   for (const [i, hd] of l) { at(m, i, v0); const a = ((v0.x - fx) * f + (v0.z - fz) * g) / n, s = abs((v0.x - fx) * g - (v0.z - fz) * f) / n, c = (body.all9 ? (a < n * .8 ? (n * .8 - a) * .7 : (a - n * .8) * 1.15) : a * 1.15) + s * 1.3 + abs(v0.y - y) * .9 + max(0, v0.y - hi) * 4 + (hd ? .10 * S : 0); if (c < bs) { bs = c; best = i; } } return best;
 }
 /* where that spot is now. Bodies without a skin of their own have a ball */
-export function where(b, i, from, o) { const m = b.body?.mesh; if (i >= 0 && m) { b.body.g.updateMatrixWorld(true); return at(m, i, o); } const r = (b.K?.r || .4) * .6, d = hyp(from.x - b.x, from.z - b.z) || 1; return o.set(b.x + (from.x - b.x) / d * r, (b.y ?? height(b.x, b.z)) + .5 * (b.size || 1), b.z + (from.z - b.z) / d * r); }
+export function where(b, i, from, o) { const m = b.body?.mesh; if (i >= 0 && m) { b.body.g.updateMatrixWorld(true); return at(m, i, o); } if (b.body?.touch9) return b.body.touch9(b, from, o); /* a tank: the nearest place on its steel */ const r = (b.K?.r || .4) * .6, d = hyp(from.x - b.x, from.z - b.z) || 1; return o.set(b.x + (from.x - b.x) / d * r, (b.y ?? height(b.x, b.z)) + .5 * (b.size || 1), b.z + (from.z - b.z) / d * r); }
 /* ---- the neck: called at the end of lizard(), or in the middle of the pose of a hydra. A neck gets longer only a little (LONG): what is still missing the whole body does, it leans up or down, rears and jumps ---- */
 const LONG = 1.40, tip = (o, m, H) => o.copy(m).applyQuaternion(H.quaternion).add(H.position);
 /* how far the body leans for a spot that is this much higher than its teeth (in body sizes). up is plus */
@@ -92,10 +92,10 @@ export function mark(me, body, cam, F, dt) { if (me.hl9 > 0) { me.hl9 = max(0, m
 export const GLOW = 'if(wnd.w>.01){vec3 pw9=cameraPosition+transpose(mat3(viewMatrix))*(-vViewPosition);float rim9=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.2),g9=smoothstep(wnc.w,0.,distance(pw9,wnd.xyz));totalEmissiveRadiance+=wnc.rgb*wnd.w*(rim9*.85+g9*g9*1.5);}';
 /* ---- the tail strike ---- */
 export const spin = w => 1 - (1 - w) ** 2.3; // fast at first: it passes in front after a little more than a tenth of a second
-const tail = []; let was = null;
+let was = null;
 /* where the tail is now. Gives back a test: has it just passed this animal? */
-export function sweep(me, body, w, fx, puff, c, last) {
-  if (!w) { tail.length = 0; was = null; return null; } body.g.updateMatrixWorld(true); const S = me.size, e = body.b.t5.getWorldPosition(v0), n = body.b.t3.getWorldPosition(v1), a = Math.atan2(e.x - me.pos.x, e.z - me.pos.z), tip = e.clone().addScaledVector(v2.copy(e).sub(n), .5); let from = was === null || w < .03 ? a : was, d = a - from; while (d > Math.PI) d -= 6.28318; while (d < -Math.PI) d += 6.28318; was = a;
-  tail.push(tip); if (tail.length > 9) tail.shift(); if (tail.length === 3) fx.ribbon(tail, c, .10 * S, .40, { k: .34, up: l => { l.pts = tail.length > 2 ? new T.CatmullRomCurve3(tail).getPoints(tail.length * 3) : []; } }); if (w > .04 && w < .7) puff(tip.x, tip.z, 1, { size: .55 * S, s: .15, v: .7 });
+export function sweep(me, body, w, puff, last) {
+  if (!w) { was = null; return null; } body.g.updateMatrixWorld(true); const S = me.size, e = body.b.t5.getWorldPosition(v0), n = body.b.t3.getWorldPosition(v1), a = Math.atan2(e.x - me.pos.x, e.z - me.pos.z), tip = e.clone().addScaledVector(v2.copy(e).sub(n), .5); let from = was === null || w < .03 ? a : was, d = a - from; while (d > Math.PI) d -= 6.28318; while (d < -Math.PI) d += 6.28318; was = a;
+  if (w > .04 && w < .7) puff(tip.x, tip.z, 1, { size: .55 * S, s: .15, v: .7 });
   const lo = min(0, d) - .30, hi = max(0, d) + .30; return (x, z) => { let q = Math.atan2(x - me.pos.x, z - me.pos.z) - from; while (q > Math.PI) q -= 6.28318; while (q < -Math.PI) q += 6.28318; return last || q > lo && q < hi && w > .02; };
 }
