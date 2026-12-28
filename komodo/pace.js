@@ -3,7 +3,7 @@ import { clamp, rnd, wet, clear, slope } from './island.js';
 import { PACE, KINDS } from './rules.js';
 import * as A from './sound.js';
 import * as M from './humans.js'; import * as TC from './tactics.js';
-import * as BT from './boat.js';
+import * as BT from './boat.js'; import * as CP from './corp.js';
 import * as E9 from './elite.js';
 import * as GU from './guide.js';
 import * as PR from './prey.js';
@@ -37,10 +37,10 @@ export const quiet = s => { t = max(t, s); }, season = () => { t = min(t, 15); d
 function lurk(q, l) { const s = TC.arrive(q, l), T9 = G.saved.d.tips; if (!s) return 0; band = { l: [s], n: l.length, t: 0, w: 0, lie: 1 }; if (!T9.lurk) { T9.lurk = 1; G.saved.save(); G.banner('Hunters in the grass', 'They wait for you somewhere near. Press Q to smell them'); } return 1; }
 function send(more) {
   const d = more ? 1 : clamp(dots() + (X.many() ? 1 : 0), 1, 5), turn9 = !more && !camp && d > 1 ? ++turnN : 1, wait = turn9 % 4 === 3 && TC.may() && TC.place(); if (wait) return lurk(wait, M.ranks(min(d, 4), 1, X.hard()));
-  const l = more ? ['rifle', 'rifle'] : M.ranks(d, strong(), X.hard()), e = l.find(r => NAME[r]), rest = turn9 % 2 === 0, car = !more && !rest && d > 4 && rnd() < .6 && E9.origin(), lane = car ? null : BT.lane(), q = car || (lane ? [lane.x - sin(lane.a) * (rest ? 9 : 0), lane.z - cos(lane.a) * (rest ? 9 : 0)] : M.beach()); if (!q) return 0; // a camp stands a little inland of its boat
+  const l = more ? ['rifle', 'rifle'] : M.ranks(d, strong(), X.hard() || me.world > 2), e = l.find(r => NAME[r]), rest = turn9 % 2 === 0, car = !more && !rest && d > 4 && rnd() < .6 && E9.origin(), lane = car ? null : BT.lane(), q = car || (lane ? [lane.x - sin(lane.a) * (rest ? 9 : 0), lane.z - cos(lane.a) * (rest ? 9 : 0)] : M.beach()); if (!q) return 0; // a camp stands a little inland of its boat
   const T9 = G.saved.d.tips, k = car ? 'jeep' : e, n = l.length - (e ? 1 : 0), men = `${n} ${n > 1 ? 'men' : 'man'}`; A.horn(); if (k) T9['w' + k] = (T9['w' + k] || 0) + 1; T9.man = (T9.man || 0) + 1; G.saved.save();
   if (rest) { call('A hunter camp', `. ${e ? WHO[e][0].toUpperCase() + WHO[e].slice(1) + ` and ${men} guard` : men[0].toUpperCase() + men.slice(1) + ' guard'} a power egg`, ...q, () => { const s = M.party(l, q, lane, 1); if (s) { TC.hold(s, s.x, s.z); camp = { l: [s], x: s.x, z: s.z, t: PACE.camp, top: d > 3 }; X.egg(s.x, s.z, X.rarity([0, 60, 30, 9, 1])); } }); coming.at(-1).calm = 1; return 1; }
-  call(more ? 'Reinforcements incoming' : k ? NAME[k][0] : 'Hunters incoming', k && T9['w' + k] < 3 ? NAME[k][1] : k ? `, with ${car && e ? WHO[e] + ' and ' : ''}${men}` : !more && T9.man < 3 ? '. Run sideways when the red line locks' : `. ${men[0].toUpperCase() + men.slice(1)} with guns`, ...q, () => { const s = M.party(l, q, lane, 0, !!car); if (s && more && band) band.l.push(s); else if (s) band = { l: [s], n: l.length, t: 0, w: 0, top: d > 3, said: more }; }); return 1;
+  call(more ? 'Reinforcements incoming' : k ? NAME[k][0] : 'Hunters incoming', k && T9['w' + k] < 3 ? NAME[k][1] : k ? `, with ${car && e ? WHO[e] + ' and ' : ''}${men}` : !more && T9.man < 3 ? '. Run sideways when the red line locks' : `. ${men[0].toUpperCase() + men.slice(1)} with guns`, ...q, () => { const s = M.party(l, q, lane, 0, !!car); if (s && !more) CP.band(...q); if (s && more && band) band.l.push(s); else if (s) band = { l: [s], n: l.length, t: 0, w: 0, top: d > 3, said: more }; }); return 1;
 }
 /* the men of one group that still stand, also those on the water or in the car */
 const left = g => G.beasts.filter(b => g.l.includes(b.squad) && b.K.man && !b.K.car && alive(b));

@@ -27,7 +27,7 @@ export function land(el, R, quiet) {
   el.querySelector('.reel')?.remove(); el.classList.remove('back', 'hum'); el.classList.add('open'); if (!quiet) A.flip(R); if (calm()) return;
   const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, c = rgb(RARE[R][1]); glows.push({ el, R, c, t: 0 });
   for (let i = 0; i < [10, 22, 60, 120, 200][R]; i++) { const a = rnd(0, 6.283), v = rnd(140, 420 + 190 * R); bits.push({ x: x + Math.cos(a) * b.width * .4, y: y + Math.sin(a) * b.height * .4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 170, s: rnd(1.4, 2.4 + R * .7), t: rnd(.5, .9 + R * .22), c: R > 3 && i % 3 ? rgb(RARE[1 + i % 4][1]) : i % 4 ? c : '255,240,205' }); }
-  if (R > 1) { const s = document.createElement('div'); s.className = 'slam'; s.textContent = RARE[R][0]; s.style.cssText = `left:${x}px;top:${b.bottom + 16}px;--r:${RARE[R][1]};--z:${1 + R * .16}`; $('pick').append(s); setTimeout(() => s.remove(), 1500 + R * 250); const k = $('cards'); k.style.setProperty('--kick', R * 3 + 'px'); k.classList.remove('kick'); void k.offsetWidth; k.classList.add('kick'); }
+  if (R > 1) { const s = document.createElement('div'); s.className = 'slam'; s.textContent = RARE[R][0]; s.style.cssText = `left:${x / innerWidth * 100}%;top:${(b.bottom + 16) / innerHeight * 100}%;--r:${RARE[R][1]};--z:${1 + R * .16}`; $('pick').append(s); setTimeout(() => s.remove(), 1500 + R * 250); const k = $('cards'); k.style.setProperty('--kick', R * 3 + 'px'); k.classList.remove('kick'); void k.offsetWidth; k.classList.add('kick'); }
   if (R > 2) white = .08 + .09 * R; wake();
 }
 

@@ -2,7 +2,7 @@
 // Big ones leave more, mutants twice as much, and every trace counts a little less than the one before. So hunting for one element pays, and never decides a fight alone.
 import { FAM } from './gear.js';
 import { of } from './affin.js';
-import * as A from './sound.js';
+import * as A from './sound.js'; import * as RL from './relics.js';
 /* for each element: what it changes, its word, and the most it can ever give */
 export const GIVES = { ember: ['bite', 'bite', .13], storm: ['run', 'speed', .07], frost: ['hide', 'armor', .11], beast: ['hp', 'health', .13], venom: ['pois', 'poison', .26], void: ['crit', 'crit chance', .06], spirit: ['pow', 'powers', .13] };
 const EL = Object.fromEntries(Object.entries(GIVES).map(([f, q]) => [q[0], f])), SLOW = 34; // after this many points you have 63% of the most. A normal life has 10 to 13 points in its best element after ten minutes and about 40 after twenty, somebody who farms one element twice that: 4%, 9% and 12% bite
@@ -12,7 +12,7 @@ export const RANK = [5, 14, 28, 50], ROMAN = ['', 'I', 'II', 'III', 'IV']; // po
 let G, me; export const init = g => { G = g; me = g.me; };
 const pts = f => me.ess?.[f] || 0, val = (f, p) => GIVES[f][2] * (1 - Math.exp(-p / SLOW)), rank = p => RANK.filter(q => p >= q).length;
 /* how much of a thing you have gained: add('bite') is .05 for 5% */
-export const add = k => me?.ess && EL[k] ? val(EL[k], pts(EL[k])) : 0, k = q => 1 + add(q);
+export const add = k => (me?.ess && EL[k] ? val(EL[k], pts(EL[k])) : 0) + RL.add(k), k = q => 1 + add(q);
 const pc = v => (v * 100 < 9.95 ? (v * 100).toFixed(1) : String(Math.round(v * 100))).replace(/\.0$/, '');
 /* you finished one. Returns what it left, for the text beside you */
 export function eat(b) {

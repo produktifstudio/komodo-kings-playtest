@@ -153,10 +153,12 @@ const soilTone = (x, z) => DS.soil(x, z).map((q, j) => q * .55 + [.62, .50, .36]
 const hard = () => X.hit(); // damage() multiplies with danger and the island. A law hurts the same everywhere
 
 /* ---------- the sky slides from the island's own look to the look of the law, and exactly back ---------- */
-const v9 = new T.Vector3(); function look(q) {
-  const E = G.E, B = LAND.b, Y = L.sky, k = clamp(q.k) * (Y.mix ?? 1), h = q.haze || 0; if (k <= .0005 && h <= .0001) { if (base) { plain(); } return; } base = 1;
+const v9 = new T.Vector3(); function look(q, Y = L.sky) {
+  const E = G.E, B = LAND.b, k = clamp(q.k) * (Y.mix ?? 1), h = q.haze || 0; if (k <= .0005 && h <= .0001) { if (base) { plain(); } return; } base = 1;
   B.sky.forEach((c, i) => U.sky.value[i].set(...c).lerp(v9.set(...Y.s[i]), k)); U.cloud.value = mix(B.cloud, Y.cloud ?? B.cloud, k); E.sun.intensity = B.sun[1] * mix(1, Y.sun, k); E.scene.environmentIntensity = B.env * mix(1, Y.env, k); E.scene.fog.density = max(mix(B.fog, Y.fog ?? B.fog, k), h); U.storm.value = max(0, E.scene.fog.density - B.fog); U.haze.value = clamp(h * 30); U.clear.value = h > 0 ? G.view.d * 1.15 * min(1, h * 12) : 0; if (Y.tone) E.fx.tone = B.tone.map((v, i) => mix(v, v * Y.tone[i], k));
 }
+/* storms.js paints its sky with the same brush. k 0: back to the island's own */
+export const tint = (k, Y) => k > .0005 ? look({ k }, Y) : base && plain();
 function plain() { const E = G.E, B = LAND.b; base = null; B.sky.forEach((c, i) => U.sky.value[i].set(...c)); U.cloud.value = B.cloud; E.sun.intensity = B.sun[1]; E.scene.environmentIntensity = B.env; E.scene.fog.density = B.fog; E.fx.tone = B.tone; U.clear.value = U.haze.value = U.storm.value = 0; }
 
 /* ---------- one law from the first sign to the last ---------- */

@@ -1,7 +1,7 @@
 // What the three giants share: poses on a time line, a back that bends, feet that land, skin that can be bitten, a body you cannot walk through.
 import * as T from 'three';
 import { V, clamp, mix, smooth, rnd, height, wet } from './island.js';
-import * as A from './sound.js'; import * as RI from './rift.js';
+import { light } from './aspects.js'; import * as A from './sound.js'; import * as RI from './rift.js';
 import { bite as C9 } from './contact.js';
 const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, abs = Math.abs, X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 let G, me, fx; export const init = g => { G = g; me = g.me; fx = g.fx; };
@@ -22,7 +22,7 @@ export function flex(b, a) {
 }
 /* a point that hangs on a bone, in the world */
 export const at = (b, n, x = 0, y = 0, z = 0, B) => V(x, y, z).applyMatrix4((B || b.body.b)[n].matrixWorld), over = p => p.y - height(p.x, p.z);
-export const drops = b => b.kind === 'ape' ? [.55, .05, .03] : b.kind === 'naga' ? [.25, .75, 1] : [1, .42, .06];
+export const drops = b => b.kind === 'ape' && !b.asp9 ? [.55, .05, .03] : light(b);
 /* ---- a foot comes down ---- */
 export function land(b, x, z, k = 1, kind = 'foot', yaw = b.yaw) {
   const d = hyp(x - me.pos.x, z - me.pos.z), S = b.size; G.shake(clamp((.62 - d / 80) * k)); A.play('dig', clamp(1.25 - d / 60) * Math.min(1, .6 + .4 * k), .52 - .08 * k);

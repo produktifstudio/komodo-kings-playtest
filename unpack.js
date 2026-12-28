@@ -9,3 +9,7 @@ export function unpack(u8,plan){const F=new Float32Array(u8.buffer),U=new Uint32
       const a=off+at;if(w===4){const q=a>>2,s=stride>>2;if(k===null)for(let i=0;i<n;i++)U[q+i*s]=x[i];else{const m=2**-k;for(let i=0;i<n;i++)F[q+i*s]=x[i]*m}}
       else if(w===2){const q=a>>1,s=stride>>1;for(let i=0;i<n;i++)H[q+i*s]=x[i]}else for(let i=0,q=a;i<n;i++,q+=stride)u8[q]=x[i]}}
   return u8}
+// asks for a file up to three times: one lost connection must not cost the whole game. how: 'arrayBuffer', 'blob' or 'json'. If it never comes, the message names the file
+export async function ask(u,how,n=2){for(;;)try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return await r[how]()}catch(e){if(!n--)throw new Error(u+' '+e.message);await new Promise(f=>setTimeout(f,600))}}
+// opens a packed file (gzip). Some hosts, itch.io for one, tell the browser that such a file is packed, and then the browser has opened it already: only what still begins with 1f 8b is opened here
+export async function gunzip(b){const h=new Uint8Array(b);return h[0]===31&&h[1]===139?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b}

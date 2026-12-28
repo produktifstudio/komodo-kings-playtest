@@ -30,12 +30,12 @@ function join(list, up = 0) {
 }
 
 /* ---------- paint: spots of a second and a third colour, chipped edges, rust that runs down, mud from below, dust on top, soot when it has burnt ---------- */
-const misty = m => { m.userData.mist = haze; return m; }, NOISE = `uniform vec3 kA9,kB9,kC9,kMud9;uniform vec4 kW9;uniform float kBurn9;varying vec4 vP9;varying vec3 vN9;
+const misty = m => { m.userData.mist = haze; return m; }, NOISE = `uniform vec3 kA9,kB9,kC9,kMud9;uniform vec4 kW9;uniform float kBurn9,kSeam9;varying vec4 vP9;varying vec3 vN9;
 float tkh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float tkn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tkh(i),tkh(i+vec3(1,0,0)),f.x),mix(tkh(i+vec3(0,1,0)),tkh(i+vec3(1,1,0)),f.x),f.y),mix(mix(tkh(i+vec3(0,0,1)),tkh(i+vec3(1,0,1)),f.x),mix(tkh(i+vec3(0,1,1)),tkh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 /* o: a b c colours, camo 0 or 1, tyre: radius where the rubber starts, grime, low: up to which height the mud goes */
 function coat(o, burn, std) {
-  const u = { kA9: { value: new T.Color(o.a) }, kB9: { value: new T.Color(o.b ?? o.a) }, kC9: { value: new T.Color(o.c ?? o.a) }, kMud9: MUD, kW9: { value: new T.Vector4(o.camo ?? 0, o.tyre ?? 0, o.grime ?? 1, o.low ?? .9) }, kBurn9: burn };
+  const u = { kA9: { value: new T.Color(o.a) }, kB9: { value: new T.Color(o.b ?? o.a) }, kC9: { value: new T.Color(o.c ?? o.a) }, kMud9: MUD, kW9: { value: new T.Vector4(o.camo ?? 0, o.tyre ?? 0, o.grime ?? 1, o.low ?? .9) }, kBurn9: burn, kSeam9: { value: o.seams || 0 } };
   return lit(misty(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .66, metalness: .28, emissive: 0xff3a10, emissiveIntensity: 0, ...std })), s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 w9;varying vec4 vP9;varying vec3 vN9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP9=vec4(position+vec3(0.,w9.y,0.),w9.x);vN9=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
@@ -44,7 +44,7 @@ function coat(o, burn, std) {
       float ch9=smoothstep(.42,.56,vP9.w*(.22+.55*c9+.28*b9))+smoothstep(.80,.86,c9*(.6+.5*b9))*.7;ch9=min(ch9,1.);
       q9=mix(q9,vec3(.115,.045,.016),smoothstep(.60,.86,tkn(vec3(p9.x*10.,p9.y*1.1,p9.z*10.)))*.62*kW9.z);q9=mix(q9,vec3(.30,.29,.27),ch9*.8);
       float mu9=clamp(((kW9.w-p9.y)*1.5+(b9-.5)*1.3+(c9-.5)*.5)*kW9.z,0.,.92);mu9=max(mu9,smoothstep(.75,1.,vN9.y)*(.18+.40*b9)*kW9.z);q9=mix(q9,kMud9*(.55+.75*c9),mu9);
-      q9=mix(q9,vec3(.010,.009,.008)+.016*c9,kBurn9*(.72+.28*b9));diffuseColor.rgb*=q9;`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.40,ch9),.97,max(mu9,kBurn9*.9));metalnessFactor=mix(metalnessFactor,.85,ch9)*(1.-mu9)*(1.-kBurn9*.8);')
+      q9=mix(q9,vec3(.010,.009,.008)+.016*c9,kBurn9*(.72+.28*b9));if(kSeam9>0.){vec3 n9=abs(vN9);vec2 g9=n9.x>n9.y&&n9.x>n9.z?p9.zy:n9.y>n9.z?p9.xz:p9.xy;g9=g9*vec2(7.3,6.1)+3.1;g9.x+=.5*floor(mod(g9.y,2.));vec2 f9=fract(g9),h9=min(f9,1.-f9)/vec2(7.3,6.1);float s9=smoothstep(.0045,.0018,min(h9.x,h9.y))*step(.35,tkh(vec3(floor(g9),1.)));q9*=(.90+.18*tkh(vec3(floor(g9),7.)))*(1.-.72*s9);vec2 r9=abs(f9-.5);q9*=1.-.6*smoothstep(.0075,.005,length((r9-vec2(.40,.38))/vec2(7.3,6.1)));}diffuseColor.rgb*=q9;`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.40,ch9),.97,max(mu9,kBurn9*.9));metalnessFactor=mix(metalnessFactor,.85,ch9)*(1.-mu9)*(1.-kBurn9*.8);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(kBurn9>.01)totalEmissiveRadiance+=vec3(1.,.20,.02)*smoothstep(.70,.86,b9*.55+c9*.45)*max(0.,2.*kBurn9*(1.-kBurn9)*2.)*1.6;');
   });
 }
@@ -168,3 +168,5 @@ export class Tank {
     o2.p = [o2.p[0] - lx * .08, o2.p[1] + .012 * sin(t * 29) * sh9 - .85 * (a.duck || 0), o2.p[2] - lz * .10 - k * .012]; o2.c = [o2.c[0] - k * .10 - lz * .6 + .03 * sin(t * 1.6) + .25 * (a.duck || 0), o2.c[1], o2.c[2] - lx * .5]; o2.h = [o2.h[0] + k * .08 + lz * .3 - .02 * sin(t * 1.6), o2.h[1] + .25 * sin(t * .7) * free * (a.calm || 0), o2.h[2]]; c.live?.(t); fig(c, o2); c.g.position.y = this.my9 ?? -.10; c.g.rotation.y = a.ma || 0;
   }
 }
+
+export { plate, prof, cyl, zc, xc, tube, spin, M4, coat, hot };

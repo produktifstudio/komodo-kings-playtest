@@ -281,11 +281,11 @@ mat3 m9=mat3(modelMatrix);vec3 o9=modelMatrix[3].xyz;
 #endif
 {float t9=kTime,q9=o9.x*.21+o9.z*.13,g9=.5+.5*sin(t9*.47-q9*.55)*sin(t9*.21+q9*.2+1.),h9=clamp(position.y*.115,0.,1.4),a9=tv9.z*6.2832+q9;
 vec3 w9=vec3(.78,0.,.62)*h9*h9*(.10*g9+.035*sin(t9*1.05+q9));w9+=vec3(sin(t9*1.55+a9),.6*sin(t9*1.95+a9*1.7),cos(t9*1.35+a9*1.3))*tv9.y*(.022+.050*g9);
-FLUTTER float u9=m9[1].y/length(m9[1]);if(u9<.42){float h8=m9[0].y*position.x+m9[2].y*position.z-1.,k8=smoothstep(.42,.12,u9)*max(h8,0.);w9+=vec3(0.,-.58,0.)*k8+vec3(1.,0.,1.)*normalize(m9[1])*k8*(.42+.40*sin((m9[0].x*position.x+m9[2].x*position.z+m9[0].z*position.x+m9[2].z*position.z)*1.1));}
+FLUTTER if(kPull.w>.004){vec2 p8=kPull.xy-o9.xz;float l8=max(length(p8),.5),k8=kPull.w*(1.-smoothstep(kPull.z*.25,kPull.z*1.25,l8));p8/=l8;w9+=vec3(p8.x,-.18,p8.y)*k8*(h9*h9*2.1+tv9.y*(.80+.34*sin(t9*15.+a9*3.)));}float u9=m9[1].y/length(m9[1]);if(u9<.42){float h8=m9[0].y*position.x+m9[2].y*position.z-1.,k8=smoothstep(.42,.12,u9)*max(h8,0.);w9+=vec3(0.,-.58,0.)*k8+vec3(1.,0.,1.)*normalize(m9[1])*k8*(.42+.40*sin((m9[0].x*position.x+m9[2].x*position.z+m9[0].z*position.x+m9[2].z*position.z)*1.1));}
 transformed+=(w9*m9)/dot(m9[0],m9[0]);}`, FLUT = `{float f9=max(tv9.y-.62,0.)*2.6*(.35+.65*g9);w9+=vec3(sin(t9*6.3+position.x*4.1+a9),.8*sin(t9*7.1+position.z*4.7+a9*2.),cos(t9*5.7+position.y*4.3))*.026*f9;}`;
 /* what a corner hands on. A tree that lies down has another upper side: what looks up now is light, whatever it was when the tree stood (its shade would lie on the wrong side, and you would look into a black wall) */
 const LAID = 'vT9=tv9;{float q8=1.-clamp(m9[1].y/length(m9[1]),0.,1.);if(q8>.01)vT9.xw=mix(vT9.xw,vec2(clamp(.22+.58*smoothstep(-.7,.8,normalize(m9*normal).y)+.30*tv9.x,0.,1.),max(tv9.w,.45)),q8);}';
-const swing = (s, leaf) => { s.uniforms.kTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifndef TV9\n#define TV9\nattribute vec4 tv9;uniform float kTime;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WIND.replace('FLUTTER', leaf ? FLUT : '')); };
+const swing = (s, leaf) => { s.uniforms.kTime = U.time; s.uniforms.kPull = U.pull; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n#ifndef TV9\n#define TV9\nattribute vec4 tv9;uniform float kTime;uniform vec4 kPull;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WIND.replace('FLUTTER', leaf ? FLUT : '')); };
 /* is the tree as a whole in the sun? asked a few metres towards the sun from the leaf, in the island-wide shadow picture. So leaves behind other leaves of their own crown can still glow, and a tree in the shade of a cliff does not */
 const REACH = `
 {vec4 w8=vec4(transformed,1.);

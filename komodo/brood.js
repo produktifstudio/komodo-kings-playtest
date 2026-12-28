@@ -14,11 +14,12 @@ export const BROOD = {
   patch: { name: 'Patchwork', line: 'boar', shell: ['#e8dcc4', '#8a4f2c'], tint: [.98, .92, .92], nub: ['crown', 'tusk', 1.2], do: { hp: 1.08, dash: 1.2 }, good: '8% more health', bad: 'Dashes cost 20% more', deed: 'Wear parts of four different animals at once', n: 4, unit: 'animals' },
   rot: { name: 'Rotfang', line: 'venom', shell: ['#aebf4a', '#3a2f52'], tint: [.80, 1.10, .62], nub: ['crown', 'hood', .7], do: { pois: 1.25, bite: .97 }, good: 'Your poison is 25% stronger', bad: 'Bites 3% softer', deed: 'Beat a King as a Hydra', n: 1 },
   coal: { name: 'Coalheart', line: 'dragon', shell: ['#1d1716', '#ff5a1c'], tint: [.62, .34, .30], nub: ['crown', 'horns', .7], do: { pow: 1.08, hp: .93 }, good: 'Powers hit 8% harder', bad: '7% less health', deed: 'Kill the Colossus', n: 1 },
-  far: { name: 'Farborn', line: 'stag', shell: ['#eef7fb', '#86b9d4'], tint: [1.85, 1.95, 2.15], nub: ['back', 'plume', 1.1], do: { crit: .03, run: .97 }, good: '3% more critical hits', bad: '3% slower', deed: 'Win on a second island in one life', n: 2, unit: 'islands' } };
+  far: { name: 'Farborn', line: 'stag', shell: ['#eef7fb', '#86b9d4'], tint: [1.85, 1.95, 2.15], nub: ['back', 'plume', 1.1], do: { crit: .03, run: .97 }, good: '3% more critical hits', bad: '3% slower', deed: 'Win on a second island in one life', n: 2, unit: 'islands' },
+  knight: { name: 'Tin Knight', line: 'bull', shell: ['#cfd3d8', '#9a6a22'], tint: [1, 1, 1], nub: ['crown', 'helm', 1], do: { hp: 1.10, breath: .88 }, good: '10% more health', bad: 'Stamina returns 12% slower', deed: 'Survive two nights in one life', n: 2, unit: 'nights', demo: 1 } };
 export const BIDS = Object.keys(BROOD), of = m => m && Object.hasOwn(BROOD, m.breed || '') ? BROOD[m.breed] : null;
 let me; export const init = m => { me = m; };
 /* one number of the breed you are, or the normal one */
 export const BD = (k, d = 1) => of(me)?.do[k] ?? d;
 export const lean = m => { const b = of(m); if (b) m.genes.ate[b.line] = m.genes.all[b.line] = 3; };
 /* what your body shows: your own genes, plus the small part you were born with while its place is empty */
-export function look(m) { const b = of(m), g = m.genes; if (!b) return g; const [s, p, z] = b.nub, free = !g.on[s] && !BASE[m.path]?.[s], add = (o, v) => free ? { ...o, [s]: v } : o; return { ...g, young: .25, nub: free ? s : null, nubK: z, on: add(g.on, p), line: add(g.line, b.line), tier: add(g.tier, 1) }; }
+export function look(m) { const b = of(m), g = m.genes; if (!b) return g; const [s, p, z] = b.nub, free = !g.on[s] && (m.breed === 'knight' || !BASE[m.path]?.[s]), add = (o, v) => free ? { ...o, [s]: v } : o; return { ...g, kid9: m.breed === 'knight', young: .25, nub: free ? s : null, nubK: z, on: add(g.on, p), line: add(g.line, b.line), tier: add(g.tier, 1) }; }

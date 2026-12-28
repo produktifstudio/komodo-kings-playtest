@@ -1,7 +1,7 @@
 // Every number and every rule that shapes the game, in one place.
 export const TUNE = {
-  walk: 3.0, sneak: 1.55, run: 7.2, lunge: 12.5, drain: 12, regain: 36, rest: .85, bite: 6, bite3: 11, whip: 14, dash: 20, shot: 8, tired: 38, hunger: .46, starve: .05, maxMut: 7, maxFuse: 2, hunt: 74, alpha: .09, mutant: .24, comboTime: 15, comboMin: 8, comboHit: 5, frenzyTime: 8, scentTime: 7, scentWait: 5, statMax: 25, maxLv: 20,
-  day: 150, night: 65, kit: 75, podEvery: 200, // the third easy egg, and the time between two guarded ones
+  walk: 3.0, sneak: 1.55, run: 7.2, lunge: 12.5, drain: 12, regain: 36, rest: .85, bite: 6, bite3: 11, whip: 14, dash: 20, shot: 8, tired: 38, hunger: .46, starve: .05, maxMut: 6, maxFuse: 3, hunt: 74, alpha: .09, mutant: .24, comboTime: 15, comboMin: 8, comboHit: 5, frenzyTime: 8, scentTime: 7, scentWait: 5, statMax: 25, maxLv: 20,
+  day: 150, night: 65, kit: 75, podEvery: 290, // the second easy egg, and the time between two guarded ones
   levels: [35, 55, 90, 280, 480, 720, 1010, 1200, 1450, 1750, 2050, 2400, 2800, 3200, 3700, 4200, 4600, 5300, 6000, 6800, 7700, 8800],
 };
 // How often something wants to hurt you, for each body from 0 to 5. All of it in one place
@@ -33,6 +33,7 @@ export const KINDS = {
   deer: { name: 'Deer', t: 2, hp: 62, xp: 46, food: 30, walk: .8, run: 9.8, wind: 4.6, hear: 14, r: .4, stride: 1.0, herd: 9, gz: [1.75, .45], n: [2, 3, 6, 5, 4, 4] },
   boar: { name: 'Wild boar', t: 2, hp: 215, xp: 74, food: 34, walk: .7, run: 7.6, wind: 6, hear: 10, r: .45, stride: .72, dmg: 19, brave: 1, gz: [.75, .3], n: [1, 2, 5, 5, 4, 3] },
   dog: { name: 'Wild dog', t: 2, hp: 74, xp: 40, food: 22, walk: 1.6, run: 7.3, wind: 9, hear: 15, r: .32, stride: .75, size: 1.08, dmg: 11, hunts: 1, gz: [1.1, .3], tint: [1, .97, .94], n: [0, 0, 0, 0, 0, 0] },
+  raptor: { name: 'Raptor', t: 2, hp: 90, xp: 52, food: 26, walk: 1.6, run: 9.3, wind: 9, hear: 18, r: .34, size: .55, dmg: 13, hunts: 1, rex: 1, raptor: 1, shape: 'trex', cry: 'raptor', n: [0, 0, 0, 0, 0, 0] },
   cow: { name: 'Cow', t: 3, hp: 700, xp: 150, food: 52, walk: .7, run: 7.3, wind: 7, hear: 12, r: .7, stride: 1.2, latch: 1, dmg: 24, kick: 1, herd: 12, gz: [1.25, .45], n: [2, 3, 4, 7, 6, 6] },
   eagle: { name: 'Sea eagle', t: 3, hp: 75, xp: 85, food: 24, walk: 0, run: 0, wind: 9, hear: 0, r: .35, dmg: 15, hunts: 1, sky: 1, size: 1.15, n: [1, 1, 2, 2, 0, 0] },
   ptero: { name: 'Pterodactyl', t: 4, hp: 175, xp: 260, food: 60, walk: 0, run: 0, wind: 9, hear: 0, r: .7, dmg: 40, hunts: 1, sky: 1, big: 1, size: 2.7, n: [0, 0, 0, 1, 2, 3] },
@@ -48,6 +49,10 @@ export const KINDS = {
   man: { name: 'Hunter', t: 2, hp: 105, xp: 64, food: 34, walk: 2.3, run: 5.1, wind: 9, hear: 0, r: .3, dmg: 21, man: 1, hunts: 1, n: [0, 0, 0, 0, 0, 0] },
   titan: { name: 'The Colossus', t: 4, hp: 210000, xp: 5000, food: 100, walk: 2, run: 5.6, wind: 99, hear: 99, r: 2.3, dmg: 62, body: 'komodo', geo: 'colossus', tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   naga: { name: 'Naga Tiga', t: 4, hp: 225000, xp: 6500, food: 100, walk: 2, run: 5.8, wind: 99, hear: 99, r: 2.3, dmg: 66, body: 'komodo', geo: 'colossus', tint: [.62, .74, 1.05], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
+  mecha: { name: 'The Harvester', t: 4, hp: 205000, xp: 7000, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 58, tint: [1, 1, 1], hunts: 1, boss: 1, mech: 1, n: [0, 0, 0, 0, 0, 0] },
+  cutter: { name: 'Cutter', t: 3, hp: 1600, xp: 240, food: 0, walk: 3, run: 3.7, wind: 99, hear: 99, r: .62, dmg: 26, tint: [1, 1, 1], shape: 'mecha', hunts: 1, mech: 1, n: [0, 0, 0, 0, 0, 0] },
+  kraken: { name: 'The Kraken', t: 4, hp: 205000, xp: 6300, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 60, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
+  pango: { name: 'Giling', t: 4, hp: 205000, xp: 6500, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 62, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   ape: { name: 'Buto', t: 4, hp: 215000, xp: 6000, food: 100, walk: 2.4, run: 7.4, wind: 99, hear: 99, r: 2.0, dmg: 60, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   // one rare animal for each island, see natives.js. Its health and its reward are worked out from the player when it is born
   warden: { name: 'The Broken Horn', t: 2, hp: 1000, xp: 100, food: 100, walk: .9, run: 8.2, wind: 99, hear: 20, r: .95, stride: 1.25, size: 1.30, shape: 'buffalo', geo: 'warden', cry: 'warden', dmg: 50, nat: 1, gz: [1.15, .45], n: [0, 0, 0, 0, 0, 0] },
@@ -74,7 +79,9 @@ export const ISLES = [['Komodo Isle', ''], ['Tiger Coast', 'Tigers hunt in the t
 export const BOSSES = [
   { k: 'titan', name: 'The Colossus', line: 'It walks out of the sea. Break its legs to bring it down', dead: 'The Colossus is dead', won: 'You killed the Colossus', c: [1, .5, .12] },
   { k: 'ape', name: 'Buto', line: 'He threw the last dragon off this island. Break the mask', dead: 'Buto is dead', won: 'You killed Buto', c: [1, .75, .4] },
-  { k: 'naga', name: 'Naga Tiga', line: 'Three heads that spit lightning. Stand between the beams', dead: 'Naga Tiga is dead', won: 'You killed Naga Tiga', c: [.35, .7, 1] } ];
+  { k: 'naga', name: 'Naga Tiga', line: 'Three heads that spit lightning. Stand between the beams', dead: 'Naga Tiga is dead', won: 'You killed Naga Tiga', c: [.35, .7, 1] },
+  { k: 'kraken', name: 'The Kraken', line: 'It tears the sky open and drops on you. Bite the arms that hit the ground', dead: 'The Kraken is gone', won: 'You sent the Kraken back', c: [.42, 1, .22] },
+  { k: 'pango', name: 'Giling', line: 'That hill is asleep. Bite the ball right before it hits you', dead: 'Giling is a hill again', won: 'You put Giling back to sleep', c: [1, .62, .22] } ];
 // What you are born with: two free points
 export const BORN = { str: 'Born strong', spd: 'Born fast', ven: 'Born venomous', tou: 'Born tough', sen: 'Born sly' };
 // One surprise a day, from the second day on

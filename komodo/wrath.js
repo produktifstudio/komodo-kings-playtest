@@ -9,8 +9,8 @@ import * as GI from './giants.js';
 import * as KN from './knock.js';
 import * as WN from './warn.js';
 import * as LN from './lens.js';
-import * as C0 from './titan.js';
-const { sin, cos, abs, max, min, hypot: hyp, atan2, sign } = Math, key = GI.key, turn = GI.turn, HOT = [1, .4, .1], RED = [1, .16, .04], ring = (x, z, r, t, o) => fx.ring(x, z, r, RED, t, { hold: 1, ...o });
+import * as C0 from './titan.js'; import { fire } from './aspects.js';
+const { sin, cos, abs, max, min, hypot: hyp, atan2, sign } = Math, key = GI.key, turn = GI.turn, HOT = fire([1, .4, .1]), RED = [1, .16, .04], ring = (x, z, r, t, o) => fx.ring(x, z, r, RED, t, { hold: 1, ...o });
 let G, me, fx; export const init = g => { G = g; me = g.me; fx = g.fx; };
 /* only the Colossus of the full game. At the end of the demo (b.fair) he keeps the calm list that finale.js plans with, and Naga Tiga fights her own way */
 export const on = b => b.kind === 'titan' && !b.fair;

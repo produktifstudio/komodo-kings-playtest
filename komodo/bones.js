@@ -3,10 +3,11 @@
 // relic() makes a skeleton for one place: old, half in the ground, with broken ribs and a bone lying apart. That is a plain mesh with the ground in its colours.
 import * as T from 'three';
 import { lit, U } from './engine.js';
+import { ask } from '../unpack.js';
 import { height, clamp, mix, smooth, LAND, soil } from './island.js';
 const { sin, cos, min, max, abs, sqrt, PI, hypot: hyp } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z1 = V(0, 0, 1), I9 = new T.Matrix4(); let PART = null;
 export async function load(u = 'komodo/bones.bin') {
-  const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {}, at = 4 + n;
+  const b = await ask(u, 'arrayBuffer'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {}, at = 4 + n;
   for (const k in J.parts) { const q = J.parts[k], a = at + q.at; o[k] = { p: Float32Array.from(new Int16Array(b, a, q.n * 3), v => v * q.s), m: Float32Array.from(new Int8Array(b, a + q.n * 6, q.n * 3), v => v / 127), a: new Uint8Array(b, a + q.n * 9, q.n), i: new Uint16Array(b, at + q.i, q.t * 3) }; } PART = o;
 }
 const HOOF = new Set(['cow', 'buffalo', 'bull', 'deer', 'hind', 'fawn', 'warden', 'calf']), TRUNK = new Set(['pelvis', 'chest', 'belly', 'hip', 'body']), LONG = new Set(['tiger', 'tiger0', 'lion', 'lioness', 'dog', 'rat']), /* a tail with bones down to its tip */ hash = n => { const s = sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -125,7 +126,7 @@ float up=smoothstep(.25,.80,normalize(vU).y+.55*(n-.5)+.25*(m-.5));c=mix(c,cov9.
 const u9 = (old, k) => ({ age9: { value: new T.Vector2(old, k) }, cov9: { value: new T.Vector4(0, 0, 0, 0) }, dirt9: { value: new T.Vector3(.3, .2, .12) }, eo: { value: V() }, es: { value: 1 }, eaten: { value: 1 } }), stuff = u => { const m = lit(new T.MeshStandardMaterial({ roughness: .86 }), s => { Object.assign(s.uniforms, u); PATCH(s); }); m.userData.key = 'bone'; return m; }; let old9, uo;
 export const ready = () => !!PART, warm = () => old9 ||= stuff(uo = u9(1, 6)); // for warm.js
 /* the skeleton of a body that is being eaten. It hangs on the joints of the body */
-export function hang(b, kind) { const j = b.j9; if (!j.sk9) { j.sk9 = make(j, kind).build(1); j.rd9 = null; } /* what was read off the hide is not needed any more: a few hundred kilobytes for every kind */ const g = j.sk9, { eo, es, eaten } = b.u, m = new T.SkinnedMesh(g, stuff({ ...u9(0, 7), eo, es, eaten })); /* one material for every body: the hole in its skin is its own */ m.castShadow = m.receiveShadow = true; m.bind(b.mesh.skeleton, I9); m.boundingSphere = b.mesh.boundingSphere; m.boundingBox = b.mesh.boundingBox; b.in.add(m); return m; }
+export function hang(b, kind) { if (kind === 'reefcrab' || b.kind === 'reefcrab') return null; /* a crab wears its bones outside: only flesh in there */ const j = b.j9; if (!j.sk9) { j.sk9 = make(j, kind).build(1); j.rd9 = null; } /* what was read off the hide is not needed any more: a few hundred kilobytes for every kind */ const g = j.sk9, { eo, es, eaten } = b.u, m = new T.SkinnedMesh(g, stuff({ ...u9(0, 7), eo, es, eaten })); /* one material for every body: the hole in its skin is its own */ m.castShadow = m.receiveShadow = true; m.bind(b.mesh.skeleton, I9); m.boundingSphere = b.mesh.boundingSphere; m.boundingBox = b.mesh.boundingBox; b.in.add(m); return m; }
 /* what grows on old bones on this island: rgb and how much */
 const COVER = { jungle: [.105, .145, .040, .36], coral: [.17, .18, .070, .14], frost: [.78, .84, .92, .95], ember: [.085, .078, .075, .55], mesa: [.42, .19, .085, .42], savanna: [.24, .20, .08, .26] };
 /* an old skeleton for one place. b: a body in its pose, put where the bones are to lie. seed: which ribs are gone. air: it hangs free, nothing falls down */

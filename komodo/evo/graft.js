@@ -17,7 +17,8 @@ import * as horn from './parts/horn.js';
 import * as soft from './parts/soft.js';
 import * as skin from './parts/skin.js';
 import * as armor from './parts/armor.js';
-export const PARTS = { ...wings, ...horn, ...soft, ...skin, ...armor };
+import * as steel from './parts/helm.js';
+export const PARTS = { ...wings, ...horn, ...soft, ...skin, ...armor, helm: steel.helm };
 const pool = {}, geo = (key, make) => pool[key] ||= make();
 export function graft(b, genes, id, k, c = null) {
   const own = BASE[id] || {};

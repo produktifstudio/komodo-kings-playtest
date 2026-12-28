@@ -197,8 +197,8 @@ export function blast(x, y, z, r, K = FIRE, bare = 0) {
   if (!A) return; const q = E.high ? 1 : .5, k = 9; noise(x, y, z, -min(r, 5)); if (K === VOID) return swallow(x, y, z, r, q, bare);
   const c = E.cam.position, dc = hyp(x - c.x, y - c.y, z - c.z), far = clamp((dc - 7 - r) / 9), inn = dc < r + .1, /* the lens stands inside it */ big = clamp((dc - 3 - r) / 5), a0 = rnd(6.28); let more = 0;
   /* the second one in a row close to you is lower and shorter: you still have to see whom you fight */
-  if (r > 1.6 && dc < 14 + r) { for (const t of booms) if (now >= t && now - t < 1.5) more = 1; booms[bi = (bi + 1) % 4] = now; }
-  const V9 = mix(clamp(2.3 / r, .36, 1), 1, far), H9 = sqrt(V9), low = more ? .6 : 1, s9 = inn ? 3 : mix(min(r, 3.8), r, big), T9 = (.44 + .07 * r) * mix(.82, 1, V9) * (more ? .75 : 1); W.x = x; W.z = z; W.far = far;
+  if (r > 1.6 && dc < 14 + r) { for (const t of booms) if (now >= t && now - t < 1.5) more++; booms[bi = (bi + 1) % 4] = now; }
+  const V9 = mix(clamp(2.3 / r, .36, 1), 1, far), H9 = sqrt(V9), low = more ? .6 : 1, s9 = inn ? 3 : mix(min(r, 3.8), r, big), T9 = (.44 + .07 * r) * mix(.82, 1, V9) * (more ? .75 : 1); W.x = x; W.z = z; W.far = far; if (more > 2) bare = 1; /* the fourth in a row: rings, sparks and numbers say enough */
   if (inn) return around(x, y, z, r, q, T9, a0);
   /* never wider than its balls can cover, or you would see single balls */
   const n = Math.round((7 + r * 2.6) * q), S9 = s9 * .265 * H9 * (E.high ? 1 : 1.3), D9 = min(r * .68, S9 * min(3.6, sqrt(n / 1.8))), up = max(V9, .55) * low;

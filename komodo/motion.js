@@ -1,12 +1,13 @@
 // How real people walk, run and stand: recorded steps (Microsoft Rocketbox, MIT), sampled by tools/people/motion.py into motion.bin. jakabody.js and people.js ask for the
 // curves at a speed and a phase, gait.js plants the feet. Without the file on() is false, and both of them move by their old formulas.
+import { ask } from '../unpack.js';
 const { sin, cos, min, max, sqrt, exp } = Math, CH = 26, USE = 24, GO = ['walk0', 'walk1', 'walk2', 'run0', 'run1', 'run2'];
 let D = null, V = null, L0 = .895;
 export const on = () => !!D;
 /* the waves of a clip written out once as a table: m the middle of every curve, tb what swings round it at n places of the cycle (and the first place again at the end) */
 const bake = (c, n) => { const w = 1 + 2 * c.h, a = c.a; c.n = n; c.m = new Float32Array(USE); c.tb = new Float32Array((n + 1) * USE); for (let i = 0; i < USE; i++) { c.m[i] = a[i * w]; for (let j = 0; j <= n; j++) { let s = 0; for (let k = 1; k <= c.h; k++) { const x = j / n * 6.283185307 * k; s += a[i * w + 2 * k - 1] * cos(x) + a[i * w + 2 * k] * sin(x); } c.tb[j * USE + i] = s; } } c.a = null; return c; };
 export async function load(u = 'komodo/motion.bin') {
-  try { const r = await fetch(u); if (!r.ok) return 0; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {}; if (J.v !== 1 || J.ch !== CH) return 0; let at = 4 + n; for (const k in J.clips) { const c = J.clips[k], w = 1 + 2 * c.h, q = new Int16Array(b, at, CH * w); at += CH * w * 2; o[k] = bake({ h: c.h, v: c.v, c: c.c, d: c.d, t: c.t, a: Float32Array.from(q, (v, i) => v * J.q[i / w | 0]), m: null, tb: null, n: 0 }, k === 'idle' ? 256 : 128); } if (GO.some(k => !o[k]) || !o.idle || !o.cool) return 0; L0 = J.leg; V = GO.map(k => o[k]); D = o; return 1; } catch { return 0; }
+  try { const b = await ask(u, 'arrayBuffer'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {}; if (J.v !== 1 || J.ch !== CH) return 0; let at = 4 + n; for (const k in J.clips) { const c = J.clips[k], w = 1 + 2 * c.h, q = new Int16Array(b, at, CH * w); at += CH * w * 2; o[k] = bake({ h: c.h, v: c.v, c: c.c, d: c.d, t: c.t, a: Float32Array.from(q, (v, i) => v * J.q[i / w | 0]), m: null, tb: null, n: 0 }, k === 'idle' ? 256 : 128); } if (GO.some(k => !o[k]) || !o.idle || !o.cool) return 0; L0 = J.leg; V = GO.map(k => o[k]); D = o; return 1; } catch { return 0; }
 }
 /* lays a clip into the middle m and the swing o: w how much of it, a how big the swing is, x where in the cycle (0..1) */
 const lay = (g, x, w, a, m, o) => { const y = x * g.n, j = min(g.n - 1, y | 0), f = (y - j) * w * a, e = w * a - f, t = g.tb, q = g.m; for (let i = 0, p = j * USE; i < USE; i++, p++) { m[i] += q[i] * w; o[i] += t[p] * e + t[p + USE] * f; } };

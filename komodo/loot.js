@@ -1,4 +1,4 @@
-// Where power eggs come from. Three easy ones lie near the nest. After that every egg is guarded, carried by something strong, or thrown out of a King or a giant.
+// Where power eggs come from. Two easy ones lie near the nest. After that every egg is guarded, carried by something strong, or thrown out of a King or a giant.
 import * as D from './pods.js';
 import * as A from './sound.js';
 import { TUNE } from './rules.js';
@@ -15,7 +15,7 @@ const put = (q, r, why, o) => q && Object.assign(D.put(...q, r, o?.curse), { why
 export function start() {
   const f = fresh(), l = { ...f, ...me.loot }; for (const k in f) if (typeof l[k] !== typeof f[k] || Array.isArray(l[k]) !== Array.isArray(f[k])) l[k] = f[k]; me.loot = l; if (l.on) { for (const q of l.lie) if (q?.length > 3 && q.slice(0, 3).every(Number.isFinite)) q[4] === 'guard' || q[4] === 'camp' ? guarded(0, 0, q) : (q[4] === 'bones' && TA.grave(q, G.saved.d.last), 0) || put([q[0], q[1]], clamp(q[2] | 0, 0, 4), q[4], { ...CURSES[q[3]] ? { curse: q[3] } : {}, ...q[4] === 'king' ? { big: 1 } : q[4] === 'drop' ? { till: FADE } : {} }); return; }
   l.on = 1; if (me.t > 200 && !l.kit) l.kit = 3; l.t = TUNE.podEvery; if (l.kit >= 3 || me.world > 1) { l.kit = 3; l.grown = 1; guarded(45, 80); return; }
-  l.kit = 2; l.t = TUNE.kit * rnd(.7, 1.5); const w = [70, 26, 4, 0]; put(D.place(17, 30), D.rare(w), 'kit'); { const B = G.saved.d.last, s = D.place(34, 58) || D.place(40, 75) || D.place(30, 100); if (B?.l && s) { put(s, D.rare(w), 'bones'); TA.grave(s, B); } else put(s, D.rare(w), 'kit'); }
+  l.kit = 2; l.t = TUNE.kit * rnd(.7, 1.3); const w = [58, 34, 8, 0]; put(D.place(17, 30), D.rare(w), 'kit'); { const B = G.saved.d.last, s = B?.l && (D.place(34, 58) || D.place(40, 75) || D.place(30, 100)); if (s) { put(s, D.rare(w), 'bones'); TA.grave(s, B); l.kit = 3; l.t = every(); } }
 }
 export const save = () => { me.loot.lie = D.pods.filter(p => p.why !== 'boss').map(p => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, p.r, p.curse || '', p.till ? 'drop' : p.why]); /* an egg in Jaka's hands lies where he stands when you come back */ for (const b of G.beasts) if (b.jaka?.egg !== undefined && !b.dead && b.state !== 'gone') me.loot.lie.push([...(firm(b.x, b.z) ? [b.x, b.z] : dry(b.x, b.z)).map(v => Math.round(v * 10) / 10), b.jaka.egg, '', 'drop']); };
 /* one egg and the animal that watches it. An alpha watches the good ones. A cursed egg asks its own price on top */
@@ -26,7 +26,7 @@ export function guarded(lo = 45, hi = 90, old) {
 export function step(dt) { // the clock. A new egg comes only when none is left, or when you walked far away from the old one
   const l = me.loot; if (!l.grown && me.form > 0) { l.grown = 1; l.t = every(); guarded(45, 70); G.tip('eggs', 'Eggs are rare now', 'Something strong guards every egg. Kings, giants and the best hunters carry one'); }
   for (const p of [...D.pods]) if (p.till && p.t > p.till) { G.puff(p.x, p.z, 8, { size: .6 }); D.drop(p); }
-  if ((l.t -= dt) > 0) return; if (l.kit < 3) { l.kit = 3; put(D.place(28, 60), D.rare([70, 26, 4, 0]), 'kit'); l.t = every(); return; }
+  if ((l.t -= dt) > 0) return; if (l.kit < 3) { l.kit = 3; put(D.place(28, 60), D.rare([58, 34, 8, 0]), 'kit'); l.t = every(); return; }
   if (me.form < 1) return; const old = D.pods.filter(p => !p.big && p.why !== 'bones' && (p.t < 200 || hyp(p.x - me.pos.x, p.z - me.pos.z) < 60)); if (old.length) { l.t = 12; return; } for (const p of D.pods.filter(p => !p.big && p.why !== 'bones')) D.drop(p); l.t = guarded() ? every() : 5;
 }
 const every = () => TUNE.podEvery * X.slow();
@@ -36,10 +36,10 @@ const firm = (x, z) => reach(x, z) && wet(x, z) < -.15 && height(x, z) > .5 && s
 export const fall = (x, z, r, why = 'drop', o) => { if (why !== 'sea' && !(reach(x, z) && wet(x, z) < .15 && slope(x, z) < 1 && clear(x, z, .2))) [x, z] = dry(x, z); const p = put([x, z], r, why, { till: FADE, ...o }); G.fx.sky(x, z, D.RGB[r], .8); A.gong([5, 7, 9], .16); return p; };
 /* what a kill is worth besides food. Sets b.pod, the egg it leaves behind */
 export function killed(b) {
-  const l = me.loot; if (b.elite && b.pod === undefined) { const k = b.role || b.kind; if (!l.elite.includes(k)) { l.elite.push(k); b.pod = X.rarity([0, 0, 70, 26, 4]); } else if (rnd() < .12) b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'elite'; }
-  if (b.alpha) { l.alphas++; if (l.alphas % 3 === 0) X.train(); if (b.pod === undefined && rnd() < .06) { b.pod = X.rarity([0, 46, 38, 16]); b.why9 = 'alpha'; } }
+  const l = me.loot; if (b.elite && b.pod === undefined) { const k = b.role || b.kind; if (!l.elite.includes(k)) { l.elite.push(k); b.pod = X.rarity([0, 0, 70, 26, 4]); } else if (rnd() < .08) b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'elite'; }
+  if (b.alpha) { l.alphas++; if (l.alphas % 3 === 0) X.train(); if (b.pod === undefined && rnd() < .035) { b.pod = X.rarity([0, 46, 38, 16]); b.why9 = 'alpha'; } }
 }
-export const taught = () => me.loot.alphas % 3 === 0 ? 'That is three. You may train a power' : '', gold = b => rnd() < .4 && me.loot.gold !== me.day ? (me.loot.gold = me.day, X.egg(b.x, b.z, X.rarity([0, 12, 46, 34, 8]), 'gold'), 1) : (X.gain(X.need() * .25, b), 0);
+export const taught = () => me.loot.alphas % 3 === 0 ? 'That is three. You may train a power' : '', gold = b => rnd() < .25 && me.loot.gold !== me.day ? (me.loot.gold = me.day, X.egg(b.x, b.z, X.rarity([0, 12, 46, 34, 8]), 'gold'), 1) : (X.gain(X.need() * .25, b), 0);
 /* a new tyrannosaur walks in a minute after the last one, so only the first on each island has an egg. In the same way one golden animal a day carries one */
 export const rex = b => { if (me.loot.rex === me.world) return 0; me.loot.rex = me.world; X.egg(b.x, b.z, 3, 'rex', { till: 0 }); return 1; };
 /* the first big animal of each kind helps you grow */

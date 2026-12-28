@@ -15,6 +15,9 @@ const row = o => ({ ...PLAIN, ...o, sk: { ...PLAIN.sk, ...o.sk }, ct: { ...PLAIN
 /* fresh out of the egg: all head, eyes and feet */
 export const BABY = row({ nk: .80, bk: .76, tl: .62, lf: .78, lh: .78, wf: .80, wh: .82, tf: .84, th: .86, ff: 1.30, fh: 1.25, hd: [1.52, 1.50, 1.36], ne: [.76, .70], ch: [.80, .78], be: [1.0, .98], hi: [.78, .78], ta: [.70, .56, .48, .42, .40], an: [2, 8, 20, 22, 4], tn: [4, 2, 8, 14, 18], wob: .09,
   sk: { snout: .52, blunt: .16, dome: .020, eye: .016, sag: .018 }, eye: [.036, .62, 1, [.62, .34, .08]], lid: [.16, .125, .055], ct: { belly: [.62, .50, .30, .85], skin: [.19, .165, .085, .74], marks: [.80, .60, .22, .95], accent: [.72, .36, .08, .45], kind: 1 } });
+/* the Tin Knight, after a pencil drawing: it crawls on four short legs, the round chest and belly hang down between them, and it carries its head high under a helmet that is too big for it. It keeps this body until it is a Prowler */
+export const KNIGHT = row({ nk: .84, bk: .80, tl: .78, lf: .80, lh: .86, wf: 1.02, wh: 1.34, tf: 1.16, th: 1.20, ff: 1.36, fh: 1.32, hd: [1.66, 1.60, 1.52], ne: [1.0, .39], ch: [1.52, 1.34], be: [1.70, 1.42], hi: [1.26, 1.14], ta: [1.06, .84, .66, .52, .42], an: [10, 30, 64, 68, -3], tn: [2, 4, 16, 26, 26], kf: [.95, .85, -.35], kh: [.9, .9, .5], wob: .10,
+  sk: { snout: .90, blunt: .06, sag: .070, breast: .030, claw: .014 }, eye: [.038, .50, 1, [1.0, .50, .05]], at: [.102, .500, 1.068], lid: [.16, .125, .055], ct: { belly: [.70, .56, .32, .92], skin: [.12, .19, .06, .80], marks: [.07, .11, .05, .75], accent: [.62, .42, .10, .35], kind: 1 } });
 export const AGES = {
   /* the tank: every age lower, wider and heavier */
   goliath: [
@@ -72,11 +75,11 @@ function thorns(id, a) {
 }
 const J = Math.PI / 180, POS = ['hip', 'belly', 'chest', 'neck', 'head'], X = new T.Vector3(1, 0, 0), v = new T.Vector3(), q0 = new T.Quaternion(), Zp = new T.Vector3(0, 0, 1);
 /* bends the skeleton b into one age. Without an age (rivals, Kings) k says how far from a plain komodo to the form of a Dragon */
-export function grown(b, id, k, age) { // age 1.3 is a Juvenile, three tenths of the way to a Prowler
-  const on9 = age ? age % 1 : 0; age = age && Math.floor(age);
-  let S = !id ? age ? PLAIN : BABY : age ? own9(id, age) : k > 1 ? blend(AGES[id][3], AGES[id][4], (k - 1) / .12) : blend(PLAIN, AGES[id][3], k), rival = age === null, key = (id || 'baby') + (age === null ? 'k' + k.toFixed(2) : Math.min(5, age)), R = b.rest, R0 = b.rest0, B = b.b, j = b.j9;
-  if (on9) S = way(S, id ? own9(id, age + 1) : PLAIN, on9);
-  if (id === 'hydra') S = { ...S, nk: 1 + (S.nk - 1) * .55, an: [S.an[0], S.an[1], S.an[1] * .6, 0, 0] }; // evo/hydra.js lifts every neck itself, so the shoulders stay low
+export function grown(b, id, k, age, kid) { // age 1.3 is a Juvenile, three tenths of the way to a Prowler
+  const on9 = age ? age % 1 : 0; age = age && Math.floor(age); kid = kid && age !== null && age < 3; /* the Tin Knight */
+  let S = kid ? KNIGHT : !id ? age ? PLAIN : BABY : age ? own9(id, age) : k > 1 ? blend(AGES[id][3], AGES[id][4], (k - 1) / .12) : blend(PLAIN, AGES[id][3], k), rival = age === null, key = kid ? 'knight' : (id || 'baby') + (age === null ? 'k' + k.toFixed(2) : Math.min(5, age)), R = b.rest, R0 = b.rest0, B = b.b, j = b.j9;
+  if (on9 && (!kid || age > 1)) S = way(S, id ? own9(id, age + 1) : PLAIN, on9);
+  if (id === 'hydra' && !kid) S = { ...S, nk: 1 + (S.nk - 1) * .55, an: [S.an[0], S.an[1], S.an[1] * .6, 0, 0] }; // evo/hydra.js lifts every neck itself, so the shoulders stay low
   if (rival) S.bip = S.bip > .7 ? 1 : 0; // halfway up would leave its hands in the air
   const Z = z => z > .42 ? .42 * S.bk + (z - .42) * S.nk : z > -.2 ? z * S.bk : -.2 * S.bk + (z + .2) * S.tl, dy = (S.lh - 1) * (.30 + .15 * S.bip) - (1 - S.bip) * Math.max(0, S.wh - 1) * .05;
   for (const n in R) if (!LEGN.test(n)) { R[n].z = Z(R0[n].z); R[n].y += dy * (n[0] === 't' ? clamp(1 - (+n[1] - 1) * .28) : 1); }
@@ -98,7 +101,7 @@ export function grown(b, id, k, age) { // age 1.3 is a Juvenile, three tenths of
 }
 const LEGN = /^[fh][abf][LR]$/;
 function eyes(b, S, bend9) {
-  const [ex, ey, ez] = b.j9.eye[0], c = b.rest0.head, [r, pupil, slit, iris] = S.eye, baby = clamp((r - .0185) / .015), lid = [mix(1.20, .80, baby), mix(.55, -.05, baby), S.lid]; if (!bend9) return; const at = spot(S.sk, ex, ey, ez), mine = eyeMat();
+  const [ex, ey, ez] = b.j9.eye[0], c = b.rest0.head, [r, pupil, slit, iris] = S.eye, baby = clamp((r - .0185) / .015), lid = [mix(1.20, .80, baby), mix(.55, -.05, baby), S.lid]; if (!bend9) return; const at = S.at || spot(S.sk, ex, ey, ez), mine = eyeMat();
   b.eyes.forEach((e, i) => { const q = i ? -1 : 1; e.geometry = eyeball(r, pupil, slit, iris, q, lid); if (e.material === b.j9.em || e.material === mine) e.material = mine; const f = r / .0155; e.position.set(q * (at[0] - (f - 1) * .0105), at[1] - c.y, at[2] - c.z); e.scale.set(1, 1, 1); e.quaternion.setFromUnitVectors(Zp, v.set(q * mix(.90, .70, baby), .10, mix(.42, .72, baby)).normalize()); });
   b.blink9 = 2 + Math.random() * 3; b.organs.push((t, a, dt) => { b.blink9 -= dt; if (b.blink9 < -.16) b.blink9 = 1.6 + Math.random() * 4; const o = b.blink9 < 0 ? Math.max(.06, Math.abs(b.blink9 + .08) / .08) : 1; for (const e of b.eyes) e.scale.y = Math.max(.06, o * (a.dead ? .3 : 1)); });
 }

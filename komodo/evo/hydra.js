@@ -8,13 +8,14 @@
 import * as T from 'three';
 import { reach as aimAt } from '../contact.js';
 import { lit } from '../engine.js';
+import { ask, gunzip } from '../../unpack.js';
 import { spot, HEAD, brush } from './flesh.js';
 import { mid } from './hide.js';
 const TAU = Math.PI * 2, { sin, cos, max, min, abs, PI } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, k) => a + (b - a) * k, ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), hash = n => { const v = sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
 const q2 = new T.Quaternion(), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), JOINTS = 5, NB = 8, BASE = -.07, STEP = .2, AXIS = .42; // joints of a neck lie at z = BASE + j * STEP, then head, jaw and tongue
 let raw;
 export async function load() {
-  const buf = await new Response((await fetch('komodo/evo/hydra.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n;
+  const buf = await gunzip(await ask('komodo/evo/hydra.bin', 'arrayBuffer')), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n;
   const get = (A, [o, l]) => new A(buf.slice(at + o, at + o + l * A.BYTES_PER_ELEMENT)); raw = {}; for (const k of ['full', 'lite']) { const h = H[k]; raw[k] = { p: Float32Array.from(get(Int16Array, h.p), v => v * H.scale), n: get(Int8Array, h.n), uv: get(Uint16Array, h.uv), a: get(Uint8Array, h.a), i: get(Uint16Array, h.i) }; }
 }
 /* colour over the scan: dark back with broken bands, pale throat, dirty folds where the necks meet. 1 = the scan as it is */

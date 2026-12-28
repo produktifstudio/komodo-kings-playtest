@@ -43,7 +43,7 @@ export function tag(b) { const n = b.lev9; if (!n || b.dead || b.jaka) return nu
 /* how bright it is: more with every body of yours, and a mutant always more */
 const light = b => b.mut ? .95 + .05 * min(3, me.form) + (me.form > 3 ? .5 : 0) : YOUNG.has(b.kind) ? .35 : .50 + .09 * min(5, me.form);
 export function born(b, o) {
-  const K = b.K, k = b.kind; if (K.boss || k === 'king' || K.gulp && !b.mut) return; if (K.nat) { b.lev9 = max(me.level, 8) + 3; return; } if (K.gulp) { b.title = title(b, o); return; } grade(b, o); if (K.man) return;
+  const K = b.K, k = b.kind; if (K.boss || K.mech || k === 'king' || K.gulp && !b.mut) return; if (K.nat) { b.lev9 = max(me.level, 8) + 3; return; } if (K.gulp) { b.title = title(b, o); return; } grade(b, o); if (K.man) return;
   if (b.gold) { b.el9 = ''; return; } if (b.alpha?.includes('warded')) { b.el9 = ''; b.title = title(b, o); ward(b); return; }
   const el = b.el9 = b.mut || o.el || mate(b) || (rnd() < STRANGE ? other(landOf(b.x, b.z)) : landOf(b.x, b.z)); b.title = title(b, o); if (b.mut && me.form > 3) { b.size *= 1.09; b.body.g.scale.setScalar(b.size); }
   PL.dye(b.body, el, b.mut ? 1 : YOUNG.has(k) ? .66 : k === 'rival' ? el === 'ember' ? .88 : .78 : .94, b.glo9 = light(b), rnd()); if (!b.mut && me.form > 1) b.lvB9 *= SOFT[el] || 1; }
@@ -64,7 +64,7 @@ export function spill(b) { const f = b.el9; if (!f || b.K.gulp || b.K.man || b.K
 function each(x, z, r, not, g) { for (const o of G.beasts) if (o !== not && live(o) && !(o.air > 2.5) && !o.gold && !W.waits(o) && hyp(o.x - x, o.z - z) < r + o.K.r * o.size) g(o); }
 /* k: the share of the dead one's health. Its own kind of element feels a plain blow, or no fire could ever run through a herd of fire */
 function harm(o, q, k) {
-  if (!live(o) || me.held === o || G.latch()?.b === o) return 0; const a = AF.of(o), same = a === q.f || a === 'beast' && q.f === 'beast', e = AF.proof(o) ? 0 : same ? 1 : AF.factor(o, q.f); if (!e) return 0; let d = min(o.kind === q.b.kind && !o.alpha ? 1e9 /* in a herd the level of the dead one makes no difference */ : q.b.max * k, o.max * cap(o, k)) * e; const dies = d >= o.hp; if (dies && !W.join(o, q.c)) d = o.hp * .5;
+  if (!live(o) || me.held === o || G.latch()?.b === o) return 0; G.fit9(o); /* its real health first, or the share below is a share of too little */ const a = AF.of(o), same = a === q.f || a === 'beast' && q.f === 'beast', e = AF.proof(o) ? 0 : same ? 1 : AF.factor(o, q.f); if (!e) return 0; let d = min(o.kind === q.b.kind && !o.alpha ? 1e9 /* in a herd the level of the dead one makes no difference */ : q.b.max * k, o.max * cap(o, k)) * e; const dies = d >= o.hp; if (dies && !W.join(o, q.c)) d = o.hp * .5;
   o.hurt(d, { plain: 1, src: 'Element bursts', color: FAM[q.f].css, el: q.f }); if (!live(o)) return 2; if (o.K.nat || o.K.boss || o.kind === 'king' || o.K.man) return 1; /* the blast frightens, it never sends a calm buffalo after you, and a tiger that stalks you gives up. Who already fights you goes on */ if (o.state === 'stalk' || !HOT.has(o.state) && o.state !== 'stun') o.scare(q.b); return 1; }
 /* a stun ends in a fight (play.js). One that was running away goes on running */
 const daze = (o, t) => { const ran = o.state === 'flee'; W.stun(o, t); if (ran && o.state === 'stun') dazed.push(o); };
