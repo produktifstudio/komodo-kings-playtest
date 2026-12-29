@@ -7,8 +7,11 @@
 | three.js 0.170 | threejs.org | MIT, `credits/three-LICENSE.txt` |
 | Barlow and Barlow Condensed | The Barlow Project Authors | SIL Open Font License 1.1, `credits/barlow-LICENSE.txt` |
 | Drawings on the relics (`komodo/medals.js`), turned into outlines and raised on 3D medals | Icons by Lorc, Delapouite and other contributors, game-icons.net | CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Naming them is required: keep this line in every build and in the credits of the store page |
+| Old Kura, her stall and the temples (`komodo/places.bin`, `komodo/places.js`) | Made for this game | Sculpted by our own scripts (`tools/sculpt/herd/places.py`) |
 | Logo, Steam cover art, power icons | Made for this game | Made with AI image tools |
 | Komodo and tiger shapes and skins (`komodo/models.json`, `assets/m_*`) | mint.gg, `komodo-dragon.glb` and `bengal-tiger.glb`, changed to fit this game's skeletons | CC0 1.0. Made with an AI tool |
 | Bodies and clothes of the hunters, the warlock and Jaka (`komodo/people.bin`, `assets/m_poacher_*`, `m_trapper_*`, `m_captain_*`, `m_warlock_*`, `m_slayer_*`), recorded steps (`komodo/motion.bin`) | Microsoft Rocketbox, six avatars and nine motions, changed and rebuilt in Blender. Masks, hats, robes and weapons are our own | MIT, `credits/rocketbox-LICENSE.txt` |
 | The Tin Knight (`komodo/evo/parts/helm.js`, `KNIGHT` in `komodo/evo/ages.js`) | A pencil sketch by the makers of this game, built in 3D with code | Own drawing. The 3D body was made with AI |
 | Shapes of trees and palms, other animal, exo hunter and boss models, code, music, animal and hit sounds | Made for this game with Claude | Made with AI |
+
+`assets/small/` holds smaller copies of the pictures above, for phones, and shorter lists of triangles for the rocks. The same sources and licences apply. The lists are made with meshoptimizer (MIT), which is not part of the game.

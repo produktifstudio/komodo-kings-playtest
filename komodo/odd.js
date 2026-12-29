@@ -6,10 +6,12 @@ import { V, rnd, height, clamp } from './island.js'; import * as A from './sound
 let G, me, fx, X, starT = 0, thief = 0, meal = 0, lastK = 0, fall = null; export const init = (g, x) => { G = g; me = g.me; fx = g.fx; X = x; };
 const dist = b => Math.hypot(b.x - me.pos.x, b.z - me.pos.z), { sin, cos, max, min } = Math;
 /* chance of one surprise when something of size falls. LUCK: what it is, out of 1 */
+/* Danger 2: one kill in four swells up, whatever else chance has in mind */
+const bomb = () => G.danger9(2) && Math.random() < .25;
 export const ODDS = .13, LUCK = { split: .30, swell: .28, feast: .20, egg: .12, jackpot: .10 };
 const roll = () => { let r = Math.random(); for (const k in LUCK) if ((r -= LUCK[k]) < 0) return k; return 'feast'; };
 export function killed(b, want) {
-  if (!want && (me.lab || X.demo() || b.K.gulp && me.form > 0 || b.K.boss || b.kind === 'king' || b.K.nat || b.champ || b.odd9 || b.K.car || b.few9 || G.time() - lastK < 14 || Math.random() > ODDS)) return; const k = want || roll(), { x, z } = b, can = b.K.dmg && !b.K.man && !b.K.sky && !b.K.mech; lastK = G.time();
+  if (!want && (me.lab || X.demo() || b.K.gulp && me.form > 0 || b.K.boss || b.kind === 'king' || b.K.nat || b.champ || b.odd9 || b.K.car || b.few9 || !(want = bomb() ? 'swell' : want) && (G.time() - lastK < 14 || Math.random() > ODDS))) return; const k = want || roll(), { x, z } = b, can = b.K.dmg && !b.K.man && !b.K.sky && !b.K.mech; lastK = G.time();
   if (b.K.gulp && k !== 'jackpot' && k !== 'egg') { G.heal(me.max * .3); G.rage(25); G.say(b, 'RICH MEAT', '#bfe27a', 32, 1.2); fx.ring(x, z, 1.6, [.6, 1, .4], .5); return 'feast'; }
   if (k === 'split' && can && !X.block()) { G.later(.55, () => { if (!G.playing()) return; b.meat = min(b.meat, .25); G.say(b, 'IT SPLITS', '#d9b3ff', 34, 2); fx.burst(x, height(x, z) + .7, z, FAM.void.c, 50, { v: 4, up: 4, size: .3 }); A.tear?.(.8); for (const s of [1, -1]) { const w = b.yaw + s * 1.57, o = CH.foe(b.kind, x + sin(w) * 1.1, z + cos(w) * 1.1, 2.2 + .3 * me.form, { size: (b.K.size || 1) * .62, mut: b.mut }); o.odd9 = 1; o.horde9 = 1; o.kept9 = 1; o.yaw = w; o.soft = (o.soft || 1) * .6; o.lvMul *= .7; } }); return k; }
   if (k === 'swell') { const r = 3.2 + .5 * b.K.r + .2 * me.form, c = FAM[b.el9 || b.mut]?.c || FAM.ember.c; G.say(b, 'IT SWELLS', '#ffb45e', 34, 2); fx.ring(x, z, r, [1, .2, .05], 1.35, { hold: 1, real: 1 }); A.charge(); b.meat = min(b.meat, .4); G.later(1.35, () => { fx.boom(x, z, r, c); fx.burst(x, height(x, z) + .8, z, c, 70, { v: 8, up: 6, g: 9, size: .3 }); BE.dome(x, z, r * .7, { c1: c, c2: BE.PALE, cracks: 5, cool: 3, stones: 9 }); A.boom(.8); G.shake(.8); G.explode(x, z, r + .6, G.might() * 2.2, b.el9 && b.el9 !== 'beast' ? b.el9 : 'ember', { idle: 1 }); if (G.playing() && Math.hypot(me.pos.x - x, me.pos.z - z) < r && !(me.inv > 0) && !me.leap) G.damage(me.max * .13, { K: { name: 'a swollen body' }, x, z, title: 'a swollen body', yaw: 0 }, 9); }); return k; }
@@ -18,8 +20,8 @@ export function killed(b, want) {
   G.heal(me.max * .22); G.rage(18); G.say(b, 'RICH MEAT', '#bfe27a', 32, 2); fx.ring(x, z, 3, [.6, 1, .4], .5); return 'feast';
 }
 /* ---- by itself ---- */
-export function star(sure) {
-  const q = CH.place(16, 27, 1); if (!q) return 0; const [x, z] = q; fall = { x, z, t: 3.2, sure }; G.strike(x, z, 5.5, 3.2, me.max * .3, 'void', { K: { name: 'a falling star' }, title: 'a falling star', x, z, yaw: 0, hurt() { } }, 1); G.banner('A star is falling', 'Something is inside it'); A.rise?.(.5); return 1;
+export function star(sure, at) {
+  const q = at || CH.place(16, 27, 1); if (!q) return 0; const [x, z] = q; fall = { x, z, t: 3.2, sure }; G.strike(x, z, 5.5, 3.2, me.max * .3, 'void', { K: { name: 'a falling star' }, title: 'a falling star', x, z, yaw: 0, hurt() { } }, 1); G.banner('A star is falling', 'Something is inside it'); A.rise?.(.5); return 1;
 }
 function landed(q) {
   const { x, z } = q; BE.beam(x, z, { c1: BE.PALE, c2: FAM.void.c, r: 1.3, h: 60, life: 1.6, ring: 10, cracks: 9, cool: 9, stones: 18, dust: 1 }); A.boom(1); G.shake(1.4); G.smash?.(x, z, 5, 0, 0, { big: 1, max: 3 }); LO.fall(x, z, 3, 'star', { till: 0 }); const g = rnd() < .6 && !CH.here() ? CH.champion({ at: [x + 2.5, z + 1.5] }) : 0; G.banner('It cracked open', g ? 'Something strong got there first' : 'Take what is inside'); 

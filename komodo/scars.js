@@ -2,6 +2,7 @@
 // are drawn from that list: a sharp one that travels with you (NEAR) and one of the whole island (FAR). Both are cut into 8 x 8 tiles. A tile is drawn
 // again when something new lies on it, when it comes into view, and now and then so that old marks can fade. The land and the lawn read them (island.js).
 // Picture 0 is colour that covers the ground (r g b, how much). Picture 1: height in metres, gloss, how flat the grass lies, how much bare earth.
+import { PHONE, MARKS, MARKS_LOW } from './phone.js';
 import * as T from 'three';
 import { U } from './engine.js'; import { coals } from './shots.js';
 import { SIZE, LAND, CUT, clamp, mix, smooth, rnd, height, wet, soil, hot as lava } from './island.js';
@@ -67,7 +68,7 @@ let G, me, fx, E, mesh, mat, ga, gb, gc, now = 0, lost = 0, lv = [], blood = tru
 const head = [0, 0, 0, 0], dirty = [0, 1, 2, 3].map(() => [1e9, -1, 1e9, -1]), touch = (i, l, g = 0) => { const d = dirty[l]; d[g] = min(d[g], i); d[g + 1] = max(d[g + 1], i); }; // new lines, and lines where only the time changed
 const N0 = new T.Vector4(), pos9 = new Float32Array(ALL * 4), vp = new T.Vector4();
 export const info = () => ({ head: [...head], lost, kinds: ages.reduce((o, v, i) => { if (v > now) { const k = gb.array[i * 4 + 1]; o[k] = (o[k] || 0) + 1; } return o; }, {}), live: ages.reduce((s, v) => s + (v > now ? 1 : 0), 0), near: lv[0]?.px, span: lv[0]?.span, rects: lv.map(l => l.rects), bytes: lv.reduce((s, l) => s + l.px * l.px * 12 * 1.34, 0) });
-export const gore = on => { blood = on; if (on || !mesh) return; pools.length = 0; hot = []; for (let i = 0; i < ALL; i++) { const k = gb.array[i * 4 + 1]; if (ages[i] > now && (k >= 9 && k < 12 || k === 13)) { ages[i] = 0; gc.array[i * 4 + 1] = 0; mark(pos9[i * 4], pos9[i * 4 + 1], pos9[i * 4 + 2]); touch(i, i < FROM[1] ? 0 : i < FROM[2] ? 1 : i < FROM[3] ? 2 : 3); } } }; // off: what lies there goes too
+export const red = () => blood; export const gore = on => { blood = on; if (on || !mesh) return; pools.length = 0; hot = []; for (let i = 0; i < ALL; i++) { const k = gb.array[i * 4 + 1]; if (ages[i] > now && (k >= 9 && k < 12 || k === 13)) { ages[i] = 0; gc.array[i * 4 + 1] = 0; mark(pos9[i * 4], pos9[i * 4 + 1], pos9[i * 4 + 2]); touch(i, i < FROM[1] ? 0 : i < FROM[2] ? 1 : i < FROM[3] ? 2 : 3); } } }; // off: what lies there goes too
 /* ---- the list ---- */
 function add(kind, x, z, rx, rz, yaw, str = 1, life = 1e9, h = 0, p = 0, sd = rnd()) {
   if (!mesh) return; const R = max(rx, rz), l = kind === K.foot ? 0 : kind === K.drag ? 1 : R > .42 && kind !== K.fan && kind !== K.bfoot ? 3 : 2, n = ROOM[l], i = FROM[l] + (head[l] = (head[l] + 1) % n), j = FROM[l] + (head[l] + (n * .45 | 0)) % n, t = gc.array; if (ages[i] > now) { mark(pos9[i * 4], pos9[i * 4 + 1], pos9[i * 4 + 2]); if (now - t[i * 4] < t[i * 4 + 1] * .92) lost++; }
@@ -77,9 +78,9 @@ function add(kind, x, z, rx, rz, yaw, str = 1, life = 1e9, h = 0, p = 0, sd = rn
 const mark = (x, z, e) => { for (const l of lv) { const q = l.span / ON; for (let i = floor((x - e) / q); i <= floor((x + e) / q); i++) for (let j = floor((z - e) / q); j <= floor((z + e) / q); j++) if (i >= l.i0 && i < l.i0 + ON && j >= l.j0 && j < l.j0 + ON) l.t[(j & 7) * 8 + (i & 7)] = l.new = 1; } };
 /* ---- the two pictures ---- */
 function level(px, span, far) {
-  const rt = new T.WebGLRenderTarget(px, px, { count: 2, depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, anisotropy: far ? 2 : 4 }); rt.textures[1].type = T.HalfFloatType; const l = { rt, px, span, far, t: new Uint8Array(64).fill(1), at: new Float32Array(64), i0: -4, j0: -4, rr: 0, mip: 0, new: 1, rects: 0 }; return l;
+  const rt = new T.WebGLRenderTarget(px, px, { count: 2, depthBuffer: false, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, anisotropy: PHONE ? 1 : far ? 2 : 4 }); rt.textures[1].type = T.HalfFloatType; const l = { rt, px, span, far, t: new Uint8Array(64).fill(1), at: new Float32Array(64), i0: -4, j0: -4, rr: 0, mip: 0, new: 1, rects: 0 }; return l;
 }
-const want = () => E.high ? [2048, 1536] : [1024, 1024];
+const want = () => E.high ? MARKS : MARKS_LOW;
 function size9() { const [a, b] = want(); if (lv[0]?.px === a && lv[1]?.px === b) return; for (const l of lv) l.rt.dispose(); lv = [level(a, 18, 0), level(b, SIZE, 1)]; for (const [i, l] of lv.entries()) { U['s' + i].value = l.rt.textures[0]; U['d' + i].value = l.rt.textures[1]; } }
 const spanOf = S => S < .75 ? 18 : S < 1.25 ? 26 : 36; // how much ground the sharp picture shows: more when you are bigger and the camera farther away
 function aim(l, cam) { const S = me.size || 1, s = spanOf(S); if (s !== l.span) { l.span = s; l.t.fill(1); l.i0 = 1e9; } const q = s / ON, d = cam.getWorldDirection(V9), k = hyp(d.x, d.z) || 1, f = clamp(.36 * s - 1, 0, 14), x = cam.position.x + d.x / k * f, z = cam.position.z + d.z / k * f, i0 = floor(x / q + .5) - 4, j0 = floor(z / q + .5) - 4; if (i0 !== l.i0 || j0 !== l.j0) { for (let j = j0; j < j0 + ON; j++) for (let i = i0; i < i0 + ON; i++) if (!(i >= l.i0 && i < l.i0 + ON && j >= l.j0 && j < l.j0 + ON)) l.t[(j & 7) * 8 + (i & 7)] = l.new = 1; l.i0 = i0; l.j0 = j0; } N0.set((i0 + 4) * q, (j0 + 4) * q, s, 1); U.sw.value.copy(N0); }

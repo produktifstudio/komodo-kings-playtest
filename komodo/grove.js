@@ -1,4 +1,4 @@
-// Which version of every plant is drawn, and whether it is drawn at all. The same for rocks and pebbles, they have only one version. Where plants stand is decided in island.js, what they look like in trees.js, palms.js and bush.js.
+// Which version of every plant is drawn, and whether it is drawn at all. The same for rocks and pebbles: they have only one version, on a phone two. Where plants stand is decided in island.js, what they look like in trees.js, palms.js and bush.js.
 // Every shape has a near, a middle and a far version, and each version is one InstancedMesh for all plants of that shape. Its list holds only what the lens can see, nearest first (less is painted over).
 // The lists are made new after a step or a small turn, not in every picture. Where two versions meet a plant is in both lists, and the shader shares the dots between them (LV in engine.js).
 import * as T from 'three';
@@ -16,7 +16,7 @@ export function plant(k, lods, items, more) {
   const [a, b, w] = can(lods.flat()), g = { k, lods, items, plan: [], sets: [], y: (a + b) / 2, r: hyp(w, (b - a) / 2), top: b, wide: w, ...more };
   for (const it of items) { const e = it.m.elements; it.x = e[12]; it.y = e[13]; it.z = e[14]; it.q = max(hyp(e[0], e[1], e[2]), hyp(e[4], e[5], e[6])); it.d = 0; it.thick = .75 * (g.info?.r ?? .28) * hyp(e[4], e[5], e[6]) /* thinner than at its foot */; it.no = false; it.a = 1; }
   g.sets = lods.map((parts, v) => { if (!parts.length) return null; const id = parts[0].geometry.uuid + (parts[0].material.userData.key === 'stone' ? parts[0].material.uuid : ''); let s = sets.get(id); if (!s) sets.set(id, s = { parts, k, v, end: v === lods.length - 1, max: 0, n: 0, ms: null, all: [] }); s.max += items.length; if (s.end) s.all.push(...items); return s; });
-  if (k === 'rock') pack(g); groups.push(g); dirty = 1; was = -1; return g;
+  if (k === 'rock') pack(g); if (g.off9) g.far9 = g.off9 / g.r; /* off9: from how many metres on a rock of size 1 may be the lighter one */ groups.push(g); dirty = 1; was = -1; return g;
 }
 /* rocks: 23 numbers for each, one after the other: place, turn and size (16), colour (3), and the ball round it (4). They need no order, so a new list of all rocks takes a few hundredths of a millisecond */
 const pack = g => { const f = g.f = new Float32Array(g.items.length * 23); g.items.forEach((it, i) => { f.set(it.m.elements, i * 23); f.set(it.c, i * 23 + 16); f.set([it.x, it.y + g.y * it.q, it.z, g.r * it.q], i * 23 + 19); }); };
@@ -33,7 +33,7 @@ export function clear() {
 /* who takes over from whom, and where */
 function plan() {
   const hi = was; for (const k in STEPS) { const l = ranges[k] = []; for (const [v0, to, w] of STEPS[k]) { const v = hi ? v0 : max(1, v0), q = l.at(-1); if (q && q.v === v) { q.to = to; q.w = w; } else l.push({ v, from: q ? q.to : 0, wf: q ? q.w : 0, to, w }); } }
-  for (const g of groups) g.plan = ranges[g.k].map(q => ({ ...q, set: g.sets[Math.min(q.v, g.sets.length - 1)] })).filter(q => q.set);
+  for (const g of groups) g.plan = g.f ? g.sets.map(set => ({ v: 0, from: 0, wf: 0, to: 0, w: 0, set })) : ranges[g.k].map(q => ({ ...q, set: g.sets[Math.min(q.v, g.sets.length - 1)] })).filter(q => q.set);
   for (const g of groups) for (const q of g.plan) { if (!q.set.ms) build(q.set); q.set.lv.set([q.from, q.to, q.wf, max(q.w, .01) * (g.k === 'tree' || g.k === 'palm' ? 1 : -1)]); q.set.lvA.needsUpdate = true; }
 }
 /* the meshes of one version. The numbers for the change (lv9) are one entry that all plants of the mesh share. Trunk and leaves read the same list of places */
@@ -54,12 +54,14 @@ function trunks(cam) {
   }
   U.woods.value = n;
 }
-function rocks(f, s, all, X, Y, Z, S) {
-  const A = s.at.array, C = s.c.array, e = side; let n = s.n; for (let o = 0; o < f.length; o += 23) {
+/* t: the lighter version of the same rock, for one that is more than F times its own size away. Only phones have it */
+function rocks(f, s, t, F, all, X, Y, Z, S) {
+  const A = s.at.array, C = s.c.array, B = t && t.at.array, D = t && t.c.array, e = side; let n = s.n, m = t ? t.n : 0; for (let o = 0; o < f.length; o += 23) {
     if (!all) { const x = f[o + 19], y = f[o + 20], z = f[o + 21], a = x - X, b = y - Y, c = z - Z, R = -f[o + 22] - S - TURN * 1.1 * Math.sqrt(a * a + b * b + c * c);
       if (e[0] * x + e[1] * y + e[2] * z + e[3] < R || e[4] * x + e[5] * y + e[6] * z + e[7] < R || e[8] * x + e[9] * y + e[10] * z + e[11] < R || e[12] * x + e[13] * y + e[14] * z + e[15] < R || e[16] * x + e[17] * y + e[18] * z + e[19] < R) continue; }
+    if (t) { const a = f[o + 19] - X, b = f[o + 20] - Y, c = f[o + 21] - Z, r = f[o + 22] * F; if (a * a + b * b + c * c > r * r) { for (let i = 0, p = m * 16; i < 16; i++) B[p + i] = f[o + i]; for (let i = 0, p = m * 3; i < 3; i++) D[p + i] = f[o + 16 + i]; m++; continue; } }
     for (let i = 0, p = n * 16; i < 16; i++) A[p + i] = f[o + i]; for (let i = 0, p = n * 3; i < 3; i++) C[p + i] = f[o + 16 + i]; n++;
-  } s.n = n;
+  } s.n = n; if (t) t.n = m;
 }
 /* cam: what is drawn for this camera. { x, y, z }: everything round a place, in all directions (the picture in the waterhole) */
 export function sort(cam) {
@@ -71,7 +73,7 @@ export function sort(cam) {
     const v = P.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; for (let i = 0; i < 5; i++) { const r = i >> 1, s = i & 1 ? -1 : 1, x = v[3] + s * v[r], y = v[7] + s * v[4 + r], z = v[11] + s * v[8 + r], w = v[15] + s * v[12 + r], n = hyp(x, y, z) || 1; side[i * 4] = x / n; side[i * 4 + 1] = y / n; side[i * 4 + 2] = z / n; side[i * 4 + 3] = w / n; }
   }
   for (const s of sets.values()) s.n = 0; const S = STEP + .2, by = max(16, U.aim.value.length() + 4); if (!all) lot.length = 0;
-  for (const g of groups) { if (g.f) { rocks(g.f, g.plan[0].set, all, X, Y, Z, S); continue; } const L = g.items, end = g.plan.at(-1); if (!end) continue; /* nothing to show: a fern without the leaf picture */ for (const it of L) { const x = it.x - X, y = it.y + EYE - Y, z = it.z - Z; it.d = Math.sqrt(x * x + y * y + z * z); } L.sort(byWay); if (!all && (g.k === 'tree' || g.k === 'palm')) for (const it of L) { if (it.d > by) break; lot.push(it); }
+  for (const g of groups) { if (g.f) { rocks(g.f, g.plan[0].set, g.plan[1]?.set, g.far9, all, X, Y, Z, S); continue; } const L = g.items, end = g.plan.at(-1); if (!end) continue; /* nothing to show: a fern without the leaf picture */ for (const it of L) { const x = it.x - X, y = it.y + EYE - Y, z = it.z - Z; it.d = Math.sqrt(x * x + y * y + z * z); } L.sort(byWay); if (!all && (g.k === 'tree' || g.k === 'palm')) for (const it of L) { if (it.d > by) break; lot.push(it); }
     for (const it of L) { const d = it.d; if (end.to && d > end.to + end.w + S) break; if (!all) { const R = g.r * it.q + S + TURN * 1.1 * d, y = it.y + g.y * it.q; let out = 0; for (let i = 0; i < 20; i += 4) if (side[i] * it.x + side[i + 1] * y + side[i + 2] * it.z + side[i + 3] < -R) { out = 1; break; } if (out) continue; }
       for (const q of g.plan) if ((!q.from || d > q.from - q.wf - S) && (!q.to || d < q.to + q.w + S)) put(q.set, it); } }
   for (const s of sets.values()) if (s.ms) { const n = s.n; for (const m of s.ms) { m.count = n; m.visible = n > 0; } if (n) { send(s.at, n * 16); send(s.c, n * 3); if (s.k !== 'rock') send(s.b, n * 3); } }

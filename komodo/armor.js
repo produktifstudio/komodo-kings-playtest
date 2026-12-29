@@ -2,7 +2,7 @@
 // x is left, y is up, z is the front. g lies on the ground, `run` is what the ground carries (wheels and tracks), `in` is the hull on its springs, `tur` turns on the hull, `bar` is the gun.
 // One tank is built while the game loads and every later tank uses it again, so nothing is made while you play.
 import * as T from 'three';
-import { lit, shine } from './engine.js';
+import { lit, shine, U } from './engine.js';
 import { Body } from './beasts.js';
 import { fig, to9 } from './jeep.js';
 import { V, clamp, mix, smooth } from './island.js'; import { dressed } from './things.js';
@@ -30,13 +30,14 @@ function join(list, up = 0) {
 }
 
 /* ---------- paint: spots of a second and a third colour, chipped edges, rust that runs down, mud from below, dust on top, soot when it has burnt ---------- */
-const misty = m => { m.userData.mist = haze; return m; }, NOISE = `uniform vec3 kA9,kB9,kC9,kMud9;uniform vec4 kW9;uniform float kBurn9,kSeam9;varying vec4 vP9;varying vec3 vN9;
+const misty = m => { m.userData.mist = haze; return m; }, NOISE = `uniform vec3 kA9,kB9,kC9,kMud9;uniform vec4 kW9;uniform float kBurn9,kSeam9,kGn9,kTm9;uniform vec4 kGa9[5],kGr9[5];varying vec4 vP9;varying vec3 vN9;
 float tkh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float tkn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tkh(i),tkh(i+vec3(1,0,0)),f.x),mix(tkh(i+vec3(0,1,0)),tkh(i+vec3(1,1,0)),f.x),f.y),mix(mix(tkh(i+vec3(0,0,1)),tkh(i+vec3(1,0,1)),f.x),mix(tkh(i+vec3(0,1,1)),tkh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 /* o: a b c colours, camo 0 or 1, tyre: radius where the rubber starts, grime, low: up to which height the mud goes */
 function coat(o, burn, std) {
-  const u = { kA9: { value: new T.Color(o.a) }, kB9: { value: new T.Color(o.b ?? o.a) }, kC9: { value: new T.Color(o.c ?? o.a) }, kMud9: MUD, kW9: { value: new T.Vector4(o.camo ?? 0, o.tyre ?? 0, o.grime ?? 1, o.low ?? .9) }, kBurn9: burn, kSeam9: { value: o.seams || 0 } };
-  return lit(misty(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .66, metalness: .28, emissive: 0xff3a10, emissiveIntensity: 0, ...std })), s => {
+  const u = { kA9: { value: new T.Color(o.a) }, kB9: { value: new T.Color(o.b ?? o.a) }, kC9: { value: new T.Color(o.c ?? o.a) }, kMud9: MUD, kW9: { value: new T.Vector4(o.camo ?? 0, o.tyre ?? 0, o.grime ?? 1, o.low ?? .9) }, kBurn9: burn, kSeam9: { value: o.seams || 0 }, kGn9: { value: 0 }, kTm9: U.time, kGa9: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 0, -99)) }, kGr9: { value: Array.from({ length: 5 }, () => new T.Vector4(1, 0, 0, 1)) } };
+  const mt = misty(new T.MeshStandardMaterial({ color: 0xffffff, roughness: .66, metalness: .28, emissive: 0xff3a10, emissiveIntensity: 0, ...std })); mt.userData.gouge = { a: u.kGa9, r: u.kGr9, n: u.kGn9, burn, i: 0, of: null }; /* where teeth went through the paint, see clash.js */
+  return lit(mt, s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 w9;varying vec4 vP9;varying vec3 vN9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP9=vec4(position+vec3(0.,w9.y,0.),w9.x);vN9=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
       vec3 p9=vP9.xyz;float b9=tkn(p9*4.7),c9=tkn(p9*19.);vec3 q9=mix(kA9,kB9,smoothstep(.50,.53,tkn(p9*1.25+3.7))*kW9.x);q9=mix(q9,kC9,smoothstep(.61,.635,tkn(p9*1.7+11.))*kW9.x);q9*=.80+.26*b9+.14*c9;
@@ -44,8 +45,17 @@ function coat(o, burn, std) {
       float ch9=smoothstep(.42,.56,vP9.w*(.22+.55*c9+.28*b9))+smoothstep(.80,.86,c9*(.6+.5*b9))*.7;ch9=min(ch9,1.);
       q9=mix(q9,vec3(.115,.045,.016),smoothstep(.60,.86,tkn(vec3(p9.x*10.,p9.y*1.1,p9.z*10.)))*.62*kW9.z);q9=mix(q9,vec3(.30,.29,.27),ch9*.8);
       float mu9=clamp(((kW9.w-p9.y)*1.5+(b9-.5)*1.3+(c9-.5)*.5)*kW9.z,0.,.92);mu9=max(mu9,smoothstep(.75,1.,vN9.y)*(.18+.40*b9)*kW9.z);q9=mix(q9,kMud9*(.55+.75*c9),mu9);
-      q9=mix(q9,vec3(.010,.009,.008)+.016*c9,kBurn9*(.72+.28*b9));if(kSeam9>0.){vec3 n9=abs(vN9);vec2 g9=n9.x>n9.y&&n9.x>n9.z?p9.zy:n9.y>n9.z?p9.xz:p9.xy;g9=g9*vec2(7.3,6.1)+3.1;g9.x+=.5*floor(mod(g9.y,2.));vec2 f9=fract(g9),h9=min(f9,1.-f9)/vec2(7.3,6.1);float s9=smoothstep(.0045,.0018,min(h9.x,h9.y))*step(.35,tkh(vec3(floor(g9),1.)));q9*=(.90+.18*tkh(vec3(floor(g9),7.)))*(1.-.72*s9);vec2 r9=abs(f9-.5);q9*=1.-.6*smoothstep(.0075,.005,length((r9-vec2(.40,.38))/vec2(7.3,6.1)));}diffuseColor.rgb*=q9;`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.40,ch9),.97,max(mu9,kBurn9*.9));metalnessFactor=mix(metalnessFactor,.85,ch9)*(1.-mu9)*(1.-kBurn9*.8);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(kBurn9>.01)totalEmissiveRadiance+=vec3(1.,.20,.02)*smoothstep(.70,.86,b9*.55+c9*.45)*max(0.,2.*kBurn9*(1.-kBurn9)*2.)*1.6;');
+      q9=mix(q9,vec3(.010,.009,.008)+.016*c9,kBurn9*(.72+.28*b9));if(kSeam9<0.){float z9=step(p9.z,-1.35)*step(.84,p9.y)*step(p9.y,1.34)+step(1.33,p9.z)*step(p9.z,1.60)*step(.36,p9.y)*step(p9.y,.66)*step(.60,abs(p9.x));q9*=1.-.93*z9*step(.5,fract((p9.x*sign(p9.x)+p9.y)*3.3))*(1.-ch9*.6);float w9b=min(abs(p9.x-.885),abs(p9.x+.885));q9*=1.-.5*smoothstep(.010,.004,abs(abs(p9.y-1.16)-.24))*step(w9b,.02);}else if(kSeam9>0.){vec3 n9=abs(vN9);vec2 g9=n9.x>n9.y&&n9.x>n9.z?p9.zy:n9.y>n9.z?p9.xz:p9.xy;g9=g9*vec2(7.3,6.1)+3.1;g9.x+=.5*floor(mod(g9.y,2.));vec2 f9=fract(g9),h9=min(f9,1.-f9)/vec2(7.3,6.1);float s9=smoothstep(.0045,.0018,min(h9.x,h9.y))*step(.35,tkh(vec3(floor(g9),1.)));q9*=(.90+.18*tkh(vec3(floor(g9),7.)))*(1.-.72*s9);vec2 r9=abs(f9-.5);q9*=1.-.6*smoothstep(.0075,.005,length((r9-vec2(.40,.38))/vec2(7.3,6.1)));}
+      float gh9=0.,gk9=0.;if(kGn9>.5)for(int i=0;i<5;i++){vec4 a=kGa9[i],r=kGr9[i];vec3 d=p9-a.xyz;float t=kTm9-a.w,L=abs(r.w);if(t>90.||dot(d,d)>L*L*.5)continue;vec3 N=normalize(vN9),X=normalize(cross(N,r.xyz)+1e-4);float x=dot(d,X)/L,y=dot(d,r.xyz)/L,z=1.-smoothstep(.10,.34,abs(dot(d,N)));x+=(c9-.5)*.014+(b9-.5)*.03;
+        if(r.w<0.){float e=max(abs(x)-.24,abs(y)-.30)+(c9-.5)*.09,k=smoothstep(.02,-.02,e)*z;q9=mix(q9,vec3(.012,.010,.009),k);q9=mix(q9,vec3(.34,.32,.30),smoothstep(.035,.0,abs(e))*z*.8);q9*=1.-.6*smoothstep(.20,.0,e)*(1.-k)*z;gh9+=(k*smoothstep(.55,.85,b9*.5+c9*.5)*(.35+1.6*exp(-t*.25))+smoothstep(.016,.0,abs(e))*exp(-t*.9)*2.)*z;ch9*=1.-k;mu9*=1.-k;}
+        else{float s=x/.13,q=abs(fract(s+.5)-.5)*.13,o=floor(s+.5),l=.44-.07*o*o+.05*sin(o*7.+a.x*9.),w=.017*smoothstep(l,l*.35,abs(y))*step(abs(o),1.5),k=smoothstep(w,w*.35,q)*step(.002,w)*z,e=smoothstep(w+.022,w,q)*step(.002,w)*z;q9*=1.-.72*e;q9*=1.-.45*smoothstep(.42,.05,length(vec2(x,y*.8)))*z;q9=mix(q9,vec3(.52,.51,.50),k*.95);gk9=max(gk9,k);ch9=max(ch9,k);mu9*=1.-k;gh9+=(k*2.2*exp(-t*1.5)+e*.5*exp(-t*2.6));}}
+      diffuseColor.rgb*=q9;
+#ifdef USE_COLOR
+      {float r9b=1.-kBurn9*.92;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.26,.245)*(.75+.5*c9),min(ch9,1.)*.85*(1.-mu9)*r9b);diffuseColor.rgb=mix(diffuseColor.rgb,kMud9*(.60+.70*c9),mu9*.92*r9b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.55,.54),gk9*r9b);} /* steel and mud keep their own colour, whatever the paint is */
+#endif
+`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.40,ch9),.97,max(mu9,kBurn9*.9));metalnessFactor=mix(metalnessFactor,.85,ch9)*(1.-mu9)*(1.-kBurn9*.8);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(gh9>.004)totalEmissiveRadiance+=mix(vec3(1.,.085,.004),vec3(1.,.36,.05),min(gh9*.45,1.))*gh9*1.5;if(kBurn9>.01)totalEmissiveRadiance+=vec3(1.,.20,.02)*smoothstep(.70,.86,b9*.55+c9*.45)*max(0.,2.*kBurn9*(1.-kBurn9)*2.)*1.6;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.+min(.9,gh9*.8);'); /* what glows keeps its colour at night, see engine.js */
   });
 }
 
@@ -134,7 +144,7 @@ export class Tank {
     const S = shapes ||= make(), v = { flash: { value: new T.Vector4(1, .2, .05, 0) }, glow: { value: new T.Vector4() }, glow2: { value: new T.Vector4() }, gold: { value: 0 }, tint: { value: new T.Color(1, 1, 1) }, eaten: { value: 0 }, seen: haze, hot: { value: 0 } };
     this.u = v; this.S = S; this.kind = 'tank'; this.b = {}; this.rest = {}; this.rest0 = {}; this.parts = []; this.limbs = []; this.twins = []; this.anim = []; this.phase = 0; this.wide9 = 4.2; this.mat = S.paint; const G = () => new T.Group(), g = this.g = G(), run = this.run = G(), inn = this.in = G(), tur = this.tur = G(), pit = this.pit = G(), bar = this.bar = G(), mg = this.mg = G(); g.add(run, inn); inn.add(tur); tur.position.set(0, 1.40, .26); tur.add(pit, mg); pit.position.set(0, .30, 1.0); pit.add(bar);
     const M = (geo, m, p, cast = 1) => { const q = new T.Mesh(geo, m); q.castShadow = !!cast; q.receiveShadow = true; q.frustumCulled = false; p.add(q); return q; }, many = (geo, m, n) => { const q = new T.InstancedMesh(geo, m, n); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.instanceMatrix.setUsage(T.DynamicDrawUsage); run.add(q); return q; };
-    M(S.hull, S.paint, inn); M(S.dark, S.gun, inn); M(S.roller, S.run, run); M(S.log, S.wood, inn); M(S.strap, S.gun, inn); M(S.skullG, S.bone, inn); M(S.eyes, S.black, inn, 0); M(S.signH, S.sign, inn, 0); M(S.ring, S.gun, inn);
+    this.hull9 = M(S.hull, S.paint, inn); M(S.dark, S.gun, inn); M(S.roller, S.run, run); M(S.log, S.wood, inn); M(S.strap, S.gun, inn); M(S.skullG, S.bone, inn); M(S.eyes, S.black, inn, 0); M(S.signH, S.sign, inn, 0); M(S.ring, S.gun, inn);
     M(S.tur, S.paint, tur); M(S.basket, S.gun, tur); M(S.load, S.cloth, tur); M(S.cans, S.paint, tur); M(S.signG, S.sign, tur, 0); { const p = this.pelt = M(S.pelt, S.skin, tur); p.matrixAutoUpdate = false; p.matrix.copy(S.peltM); } M(S.barrel, S.gun, bar); M(S.rings, S.bone, bar, 0); M(S.hole, S.black, bar, 0);
     this.links = many(S.link, S.run, NL * 2); this.road = many(S.wheelG, S.wheel, 10); this.ends = many(S.sprocket, S.run, 4);
     const flat = c => { const m = hot(c, 1); m.userData.c = c; return m; }; this.lampM = flat([6, 4.9, 2.9]); this.tailM = flat([3.2, .16, .05]); this.heat = flat([1, .30, .05]); for (const s of [1, -1]) { M(S.lamp, this.lampM, inn, 0).position.set(s * 1.12, 1.225, 2.475); const t = M(S.lamp, this.tailM, inn, 0); t.position.set(s * 1.22, 1.14, -2.665); t.scale.set(.38, .30, .5); } M(S.glowG, this.heat, inn, 0).position.set(0, .89, -2.60); M(S.deckG, this.heat, inn, 0).position.set(0, 1.462, -1.76);

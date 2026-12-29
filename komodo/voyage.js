@@ -15,19 +15,19 @@ export const CROWN = {
   blood: ['Giant\'s blood', '25% more health', 9, 'c_blood', 'beast'],
   wind: ['Sea legs', 'Run 8% faster', 2, 'c_wind', 'frost'],
   yolk: ['Double yolk', 'One more card in every egg', 1, 'c_yolk', 'spirit'],
-  hoard: ['Open chest', 'Three relics, right now', 9, 'c_hoard', 'ember'],
+  hoard: ['Open chest', 'Two relics, right now', 9, 'c_hoard', 'ember'],
   life: ['Second heartbeat', 'Come back from death once on every island', 1, 'c_life', 'spirit'],
   grow: ['Bottomless belly', 'Grow 25% faster', 3, 'c_grow', 'venom'],
-  trophy: ['Trophy shelf', 'Every champion drops one more relic', 1, 'c_trophy', 'spirit'] };
+  trophy: ['Trophy shelf', 'Every champion drops a relic', 1, 'c_trophy', 'spirit'] };
 /* the rule of an island: [name, what makes it hard, what it pays, drawing, element, the danger rules it switches on, its numbers] */
 export const TWIST = {
   sky: ['Restless sky', 'Twice the storms', 'Each one leaves a relic', 't_sky', 'storm', [], { sky: .5, skyrelic: 1 }],
-  champ: ['Champion ground', 'Champions keep coming, twice the usual', 'Each one drops a relic on top of your pick', 't_champ', 'ember', [], { champ: .5, trophy: 1 }],
+  champ: ['Champion ground', 'Champions keep coming, twice the usual', 'Every one of them drops a relic', 't_champ', 'ember', [], { champ: .5, trophy: 1 }],
   lean: ['Lean land', 'Meals are half as filling', 'You grow 35% faster', 't_lean', 'beast', [], { food: .5, xp: 1.35 }],
   sharp: ['Sharp teeth', 'Everything hits 25% harder', 'Power eggs come twice as often', 't_sharp', 'beast', [], { foe: 1.25, eggs: .5 }],
-  night: ['Long nights', 'Bigger packs in the dark', 'Double the power eggs', 't_night', 'void', [7], { eggs: .5 }],
-  wanted: ['Wanted', 'Hunters come sooner and bring one more man', 'One in five carries a relic', 't_wanted', 'frost', [4], { manrelic: .2 }],
-  old: ['Old blood', 'Twice as many herd leaders', 'Half of them carry a relic', 't_old', 'venom', [3], { alpharelic: .5 }],
+  night: ['Long nights', 'Bigger packs in the dark, and raptors with them', 'Double the power eggs', 't_night', 'void', [7], { eggs: .5 }],
+  wanted: ['Wanted', 'Hunters come sooner and bring one more man', 'Some carry a relic, all carry Amber', 't_wanted', 'frost', [4], { manrelic: .2 }],
+  old: ['Old blood', 'Twice as many herd leaders', 'They carry relics twice as often', 't_old', 'venom', [3], { alpharelic: .5 }],
   swift: ['Quick feet', 'Hunting animals are 15% faster', '35% more XP', 't_swift', 'spirit', [8], { xp: 1.35 }] };
 let G, me, X, wait = 0; export const init = (g, x) => { G = g; me = g.me; X = x; };
 export const fresh = () => ({ crown: {}, twist: '', prize9: null, slay9: 0, rose9: 0 });
@@ -47,11 +47,13 @@ export function prizes(done) {
   if (me.prize9 === null || me.prize9 === undefined) { const l = Object.keys(CROWN).filter(k => n(k) < CROWN[k][2]); me.prize9 = some(l, 3); }
   if (!me.prize9.length) { e.hidden = true; e.innerHTML = ''; done(); return false; }
   e.hidden = false; e.innerHTML = `<h3>Take one prize</h3>${me.prize9.map((k, i) => { const [a, t, , p, f] = CROWN[k]; return `<button data-c="${i}" style="--f:${FAM[f].css}">${medal(p, f, 2)}<b>${a}${n(k) ? ` ${n(k) + 1}` : ''}</b><span>${t}</span></button>`; }).join('')}`;
-  e.onclick = q => { const b = q.target.closest('button'); if (!b || !me.prize9?.length) return; const k = me.prize9[+b.dataset.c]; if (!k) return; me.prize9 = []; (me.crown ||= {})[k] = n(k) + 1; if (k === 'hoard') for (let i = 0; i < 3; i++) RL.gift(RL.roll([], .5)); A.gong([0, 4, 7, 12, 16], .24); A.flip?.(4); X.recalc(); e.hidden = true; done(k); };
+  e.onclick = q => { const b = q.target.closest('button'); if (!b || !me.prize9?.length) return; const k = me.prize9[+b.dataset.c]; if (!k) return; me.prize9 = []; (me.crown ||= {})[k] = n(k) + 1; if (k === 'hoard') for (let i = 0; i < 2; i++) RL.gift(RL.roll([], .5)); A.gong([0, 4, 7, 12, 16], .24); A.flip?.(4); X.recalc(); e.hidden = true; done(k); };
   e.querySelector('button').focus({ preventScroll: true }); return true;
 }
 /* what stands on an island's button */
 export const say = t => { const q = TWIST[t]; return q ? `<i class="tw">${medal(q[3], q[4])}<span><em>${q[0]}</em>${q[1]}<u>${q[2]}</u></span></i>` : ''; };
+/* a prize without the screen: from a night you lived through, or from the fog */
+export const some1 = () => some(Object.keys(CROWN).filter(k => k !== 'hoard' && n(k) < CROWN[k][2]), 1)[0] || 'jaw', grant = k => { (me.crown ||= {})[k] = min(CROWN[k][2], n(k) + 1); X.recalc(); return k; };
 export const lines = () => [...Object.keys(me.crown || {}).filter(k => CROWN[k] && n(k)).map(k => [CROWN[k][0] + (n(k) > 1 ? ` x${n(k)}` : ''), CROWN[k][1], '#ffc04d']), ...(rule() ? [[rule()[0], `${rule()[1]}. ${rule()[2]}`, '#ff8a5c']] : [])];
 
 /* ---------- a heart that beats again ---------- */

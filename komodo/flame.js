@@ -141,7 +141,7 @@ const steady = () => document.body.classList.contains('steady');
 
 /* ---- small fires on the ground: tongues that lick up one after the other ---- */
 const spots = Array.from({ length: 24 }, () => ({ t: 0, x: 0, y: 0, z: 0, r: 0, k: 0, s: 0 })); let si = 0;
-export function burning(x, z, r, t, s = .5) { if (!A) return; const q = spots[si = (si + 1) % spots.length]; q.x = x; q.z = z; q.y = height(x, z); q.r = r; q.t = q.d = t; q.s = s; q.k = 0; on = 1; noise(x, q.y - .2, z, -1.2); F.t = now; lobe(FIRE, x, q.y + s * .3, z, 0, -.2, 0, s * .30, t, 5, -.3, .66, .30, .62, rnd(.1), 0, .85); }
+export function burning(x, z, r, t, s = .5, up = 0) { if (!A) return; const q = spots[si = (si + 1) % spots.length]; q.x = x; q.z = z; q.y = height(x, z) + up; q.r = r; q.t = q.d = t; q.s = s; q.k = 0; on = 1; noise(x, q.y - .2, z, -1.2); F.t = now; lobe(FIRE, x, q.y + s * .3, z, 0, -.2, 0, s * .30, t, 5, -.3, .66, .30, .62, rnd(.1), 0, .85); }
 /* burning ground, r wide, for t seconds. Where a fire stands already it lasts longer instead of getting a neighbour */
 export function field(x, z, r, t) {
   if (!A) return; for (let i = 0, n = clamp(Math.round(r * 1.7), 1, 7) * (E.high ? 1 : .6); i < n; i++) { const a = i * 2.39996 + rnd(1), g = i ? r * sqrt(i / n) * rnd(.75, 1) : r * rnd(.3), X = x + cos(a) * g, Z = z + sin(a) * g; let q = null; for (const s of spots) if (s.t > 0 && hyp(s.x - X, s.z - Z) < .55 + r * .16) q = s; if (q) q.t = max(q.t, t * .6); else burning(X, Z, rnd(.18, .34), t * rnd(.75, 1), rnd(.45, .85)); }

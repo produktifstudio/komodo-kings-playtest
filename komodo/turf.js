@@ -2,13 +2,13 @@
 // A lawn is a square of L metres that repeats without end and moves with the lens. It is cut into K x K patches with n blades each. Before every picture `pick` lists the patches the lens can see, the nearest first, so that what they hide is never painted. A patch is one entry in `pc`, the whole lawn is still one call.
 // Where a blade stands in its patch and what it is like comes out of its number (`blade9`), nothing is stored for it. The same blades stand there after every start.
 // Before this all 120 000 blades were worked out for every picture, also those behind the lens, and each with nine corners in place of five.
-import * as T from 'three';
+import * as T from 'three'; import { PHONE } from './phone.js';
 const { max, min, sqrt } = Math;
 /* sd: place in the square (x, z), how easily it grows (z: a low number even where grass is thin), its own dice (w) */
 export const BLADE = `attribute vec3 pc;uniform int eB;uniform float pS;vec4 blade9(){uvec4 v=uvec4(uint(gl_InstanceID%eB),uint(pc.z),17u,71u)*1664525u+1013904223u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;v^=v>>16u;v.x+=v.y*v.w;v.y+=v.z*v.x;v.z+=v.x*v.y;v.w+=v.y*v.z;vec4 r=vec4(v>>8u)*5.9604644775390625e-8;return vec4(pc.xy+r.xy*pS,r.zw);}`;
 const lawns = [], side = new Float64Array(20), M = new T.Matrix4(), CELL = 6, OUT = 2.4, SLIP = .7; // OUT: how far beside the picture a root may stand and still show its tip. SLIP: tufts pull their blades together by so much
 export function turf(L, K, n, inner) {
-  const p = [], ix = []; for (let b = 0; b < 3; b++) { for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) ix.push(b * 5 + i); for (const [s, y] of [[-1, 0], [1, 0], [1, .5], [-1, .5], [0, 1]]) p.push(s, y, b); } // three blades, five corners each
+  const p = [], ix = []; if (PHONE && inner) for (let b = 0; b < 3; b++) { ix.push(b * 3, b * 3 + 1, b * 3 + 2); p.push(-1.3, 0, b, 1.3, 0, b, 0, 1, b); } /* far off on a phone a blade is one triangle */ else for (let b = 0; b < 3; b++) { for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) ix.push(b * 5 + i); for (const [s, y] of [[-1, 0], [1, 0], [1, .5], [-1, .5], [0, 1]]) p.push(s, y, b); } // three blades, five corners each
   const geo = new T.InstancedBufferGeometry(), S = L / K, q = { L, K, S, n, inner, geo, id: lawns.length * 1000, at: new Float32Array(K * K * 3), key: new Float64Array(K * K), ord: new Uint16Array(K * K), on: new Uint8Array(K * K), X: new Float64Array((K + 1) * 11), Z: new Float64Array((K + 1) * 11), eB: { value: n }, pS: { value: S } };
   geo.setIndex(ix); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); lawns.push(q); share(q, 1); return q;
 }

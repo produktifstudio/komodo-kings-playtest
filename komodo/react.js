@@ -7,7 +7,7 @@ const S = b => b.re ||= { p: 100, vx: 0, vz: 0, j: 0, js: 1, jf: 0, dn: 0, dd: 1
 const mass = b => Math.max(.3, b.K.r * b.size * 2), off = b => b.dead || b.state === 'gone' || b.K.body || b.K.boss || b.K.sky || b.K.car || b.K.gulp || me.held === b, stiff = b => b.elite || b.K.rex || b.K.nat;
 /* your bites and your tail */
 export function hit(b, fin, tail) {
-  if (off(b)) return false; const r = S(b), m = mass(b), a = Math.atan2(b.x - me.pos.x, b.z - me.pos.z), v = (fin ? 8 : tail ? 8.5 : 3) / (.55 + m * 1.5) * (stiff(b) ? .35 : 1); r.j = fin || tail ? 1 : .62; r.js = sin(a - b.yaw) >= 0 ? 1 : -1; r.jf = cos(a - b.yaw); r.vx += sin(a) * v; r.vz += cos(a) * v; r.jv = Math.max(r.jv || 0, .15); if (tail) r.tw = 9 / (.6 + m); if (stiff(b) || Q.on()) return false;
+  if (off(b)) return false; const r = S(b), m = mass(b), a = Math.atan2(b.x - me.pos.x, b.z - me.pos.z), v = (fin ? 8 : tail ? 8.5 : 3.8) / (.55 + m * 1.5) * (stiff(b) ? .35 : 1); r.j = fin || tail ? 1.15 : .9; r.js = sin(a - b.yaw) >= 0 ? 1 : -1; r.jf = cos(a - b.yaw); r.vx += sin(a) * v; r.vz += cos(a) * v; r.jv = Math.max(r.jv || 0, .15); if (tail) r.tw = 9 / (.6 + m); if (stiff(b) || Q.on()) return false;
   r.p -= (fin ? 52 : tail ? 46 : 17) / (.6 + m * .75) * (b.K.stomp ? .5 : 1); r.pt = 2; if ((r.p > 0 && !((fin || tail) && m < .8)) || r.safe > 0) return false; knock(b, clamp(1.7 - m * .3, .95, 1.5), fin || tail); return true;
 }
 export function knock(b, t, hard) {

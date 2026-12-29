@@ -11,7 +11,7 @@ import * as FL from './flash.js';
 import { far as seen9 } from './laws.js';
 import * as RE from './react.js';
 import * as RO from './road.js';
-import { rut, soft } from './scars.js';
+import { rut, soft } from './scars.js'; import * as CL from './clash.js';
 const { sin, cos, abs, min, max, exp, hypot: hyp, atan2, PI } = Math, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > PI) d -= 6.28318; if (d < -PI) d += 6.28318; return d; }, ease = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
 let G, me, fx; export const init = g => { G = g; me = g.me; fx = g.fx; };
 const J = b => b.jp ||= { k: 'drive', t: 0, men: [], gc: 1.6, y: undefined, vy: 0, p: 0, vp: 0, r: 0, vr: 0, acc: 0, yr: 0, lat: 0, dry: 0, hit: 0, wy: [0, 0, 0, 0] };
@@ -211,13 +211,13 @@ function springs(b, j, dt) {
 }
 export function pose(b, dt, time) {
   const j = J(b), B = b.body, g = B.g, y = height(b.x, b.z), k = b.dead ? 1 : 0; springs(b, j, dt); g.position.set(b.x, j.y + (b.hy || 0), b.z); g.rotation.set(j.p, b.yaw, j.r, 'YXZ'); B.u.flash.value.w = b.flash * .32; if (k) lie(b, j, dt, time, y); else { B.in.rotation.set(0, 0, 0); B.in.position.set(0, 0, 0); }
-  B.drive(dt, { speed: b.speed, steer: b.st9 || 0, time: time + B.tk, aim: b.gun || 0, pitch: j.pit || 0, kick: b.kickT, wreck: k, wy: j.wy, lean: j.lean, nod: j.nod, shake: j.jolt, back: b.speed < -1 ? 1 : 0 }); if (!k) { seats(b, dt, time); fire(b, j); if (b.hp < b.max * .4 && rnd() < dt * 22) { const f = sin(b.yaw), c = cos(b.yaw); G.puff(b.x + f * 1.1 * b.size, b.z + c * 1.1 * b.size, 1, { y: j.y + 1.1 * b.size, size: 1.5, s: .3, v: 1.1, c: [.13, .12, .11] }); } }
+  B.drive(dt, { speed: b.speed, steer: b.st9 || 0, time: time + B.tk, aim: b.gun || 0, pitch: j.pit || 0, kick: b.kickT, wreck: k, wy: j.wy, lean: j.lean, nod: j.nod, shake: j.jolt, back: b.speed < -1 ? 1 : 0 }); if (!k) { seats(b, dt, time); fire(b, j); if (b.hp < b.max * .5) { const f = sin(b.yaw), c = cos(b.yaw), l = b.hp / b.max, p = b.hood9 ||= V(); p.set(b.x + f * .95 * b.size, j.y + 1.15 * b.size, b.z + c * .95 * b.size); CL.smoke(p, l < .25 ? 1.7 : 1, dt, 1.05); if (l < .25) CL.fire(b, p, .55, dt); } }
 }
 
 /* ---------- the end of it ---------- */
 const HULL = [[.92, .02], [.92, .42], [.88, .95], [.74, 1.24], [.64, 1.95], [.30, 2.12]];
 export function wreck(b) {
-  const j = J(b), v = max(j.v0 || 0, abs(b.speed)), dir = b.yaw, f = sin(dir), c = cos(dir), side = abs(j.yr) > .25 ? Math.sign(j.yr) : rnd() > .5 ? 1 : -1; fx.boom(b.x, b.z, 6, [1, .45, .1]); fx.burst(b.x, height(b.x, b.z) + 1, b.z, [1, .5, .1], 90, { v: 7, up: 6, g: 9, size: .5, life: 1.3 }); A.boom(1); G.shake(1.4); G.stop(.2); EL.ground(b.x + f * v * .36, b.z + c * v * .36, 3.2, 8, 'ember'); G.scar?.(b.x, b.z, 2.2, 'burn', dir, .8); if (hyp(me.pos.x - b.x, me.pos.z - b.z) < 5) G.damage(b.K.dmg * .5, b, 9, 'ember');
+  const j = J(b), v = max(j.v0 || 0, abs(b.speed)), dir = b.yaw, f = sin(dir), c = cos(dir), side = abs(j.yr) > .25 ? Math.sign(j.yr) : rnd() > .5 ? 1 : -1; fx.boom(b.x, b.z, 6, [1, .45, .1]); fx.burst(b.x, height(b.x, b.z) + 1, b.z, [1, .5, .1], 90, { v: 7, up: 6, g: 9, size: .5, life: 1.3 }); CL.burst(b.x, height(b.x, b.z) + 1.1, b.z, f * .5, c * .5, 1.5); A.boom(1); G.shake(1.4); G.stop(.2); EL.ground(b.x + f * v * .36, b.z + c * v * .36, 3.2, 8, 'ember'); G.scar?.(b.x, b.z, 2.2, 'burn', dir, .8); if (hyp(me.pos.x - b.x, me.pos.z - b.z) < 5) G.damage(b.K.dmg * .5, b, 9, 'ember');
   b.body.g.updateWorldMatrix(true, true); const [d, g] = b.body.crew; for (const r of [...j.men]) { const p = r.body.g.position; j.men.splice(j.men.indexOf(r), 1); const a = dir + r.jp.s * 1.2, q = slide(p.x, p.z, sin(a) * 2.6, cos(a) * 2.6, .3, .3); out.push({ b: r, t: 0, T: .7, h: .9, p: r.body.b.pelvis.getWorldPosition(V()), x: q[0], z: q[1], tw: 1, y0: b.yaw + SEAT(r.jp.s)[3], yaw: a, S0: r.size, o: r.jp.s > 0 ? SIT : flip(SIT), car: b }); }
   const L = 3 + .20 * v, w = v > 4 ? 1.05 : 1.7; thrown(b, d, dir - w, L * .95, rnd(-.4, .4)); thrown(b, g, dir + w, L * 1.05, rnd(-.4, .4)); // the driver sits on the right
   b.dvx = f * v * 1.05; b.dvz = c * v * 1.05; b.hop = 2.2; b.dw = side * rnd(.4, 1.1) * clamp(v / 6); const roll9 = v > 4 || rnd() < .6; j.w = { t: 0, side, to: roll9 ? rnd(1.50, 1.72) : rnd(.10, .2), T: .7, a: 0, lift: rnd(.95, 1.25) }; loose(b, side > 0 ? 1 : 0, dir, max(4.6, v * .75), side); j.gt = undefined; j.glow = j.fire = 0; b.speed = 0; j.lat = 0; j.acc = 0;

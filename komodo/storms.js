@@ -11,6 +11,7 @@ import * as LA from './laws.js';
 import * as VG from './voyage.js';
 import * as CH from './champs.js';
 import * as RL from './relics.js';
+import * as SP from './shop.js';
 import { U } from './engine.js';
 import { FAM } from './gear.js';
 import { height, wet, clear, clamp, mix, smooth, rnd, reach, slide, V } from './island.js';
@@ -71,9 +72,11 @@ export const SKY = {
   } };
 
 /* ---------- from calm to storm and back ---------- */
+/* free: may somebody else start one. tinted: the sky still has its colour. stop9: it is over, without a prize */
+export const free = () => !S && !X.block(), tinted = () => !!sky0, stop9 = () => { if (S) finish(1); };
 export const on = () => !!S, which = () => S ? S.id : '', heat = () => S ? S.id === 'gold' ? .5 : .95 : CH.boss() ? .85 : 0;
 export function begin(id) { if (S) finish(1); const Q = SKY[id]; o = {}; S = { id, t: 0, Q }; sky0 = Q.look; k0 = 0; last = id; me.skyN = (me.skyN || 0) + 1; Q.start(); const d = G.saved.d.tips; d['sky' + id] = (d['sky' + id] || 0) + 1; G.alarm(Q.name, d['sky' + id] > 3 ? '' : Q.line, 4.5); G.shake(.6); G.event('sky'); G.saved.save(); }
-function finish(cut) { const Q = S.Q; if (!cut) { Q.end?.(); if (VG.K('skyrelic', 0)) RL.offer(me.pos.x + sin(G.view.yaw) * 6, me.pos.z + cos(G.view.yaw) * 6, 1); G.event('skydone', S.id); G.heal(me.max * .15, 1, 1); } else for (const b of G.beasts) if ((b.horde9 || b.rush9) && alive(b)) b.drop(); Q.stop?.(); if (Q !== SKY.thunder) A.weather(0); S = null; next = rnd(46, 68) * busy9() * VG.K('sky'); champT = max(champT, 24); packT = max(packT, 24); }
+function finish(cut) { const Q = S.Q; if (!cut) { Q.end?.(); if (VG.K('skyrelic', 0)) RL.offer(me.pos.x + sin(G.view.yaw) * 6, me.pos.z + cos(G.view.yaw) * 6, 1, 0, 1); G.event('skydone', S.id); SP.amber(me.pos.x + sin(G.view.yaw) * 4, me.pos.z + cos(G.view.yaw) * 4, 6); G.heal(me.max * .15, 1, 1); } else for (const b of G.beasts) if ((b.horde9 || b.rush9) && alive(b)) b.drop(); Q.stop?.(); if (Q !== SKY.thunder) A.weather(0); S = null; next = rnd(46, 68) * busy9() * VG.K('sky'); champT = max(champT, 24); packT = max(packT, 24); }
 export const clearAll = () => { if (S) finish(1); falls.length = 0; if (sky0) { LA.tint(0); sky0 = null; } k0 = 0; next = rnd(36, 50); waitT = 0; champT = rnd(80, 105); packT = rnd(70, 110); eggT = rnd(120, 190); last = ''; hud(1); CH.clearAll(); };
 export const killed = b => { S?.Q.kill?.(b); };
 const pick = () => { const l = Object.keys(SKY).filter(k => k !== last && me.form >= (SKY[k].form || 0)); return !me.skyN && me.form < 1 ? rnd() < .5 ? 'gold' : 'meteors' : l[rnd(l.length) | 0]; };
@@ -81,11 +84,11 @@ const pick = () => { const l = Object.keys(SKY).filter(k => k !== last && me.for
 const busy9 = () => 1 - .08 * min(5, max(0, me.form - 1));
 /* what comes by itself. block: a King, a giant, Raung, Jaka, a law, a film */
 function clock(dt) {
-  const stop = X.block(), c = CH.here(); if (stop) { next = max(next, 22); champT = max(champT, 30); packT = max(packT, 30); return; } next -= dt; if (!c) champT -= dt; packT -= dt; eggT -= dt; if (c && far(c) < 40) next = max(next, 12);
+  const stop = X.block() || X.calm(), c = CH.here(); if (stop) { next = max(next, 22); champT = max(champT, 30); packT = max(packT, 30); return; } next -= dt; if (!c) champT -= dt; packT -= dt; eggT -= dt; if (c && far(c) < 40) next = max(next, 12);
   if (next <= 0) { waitT += dt; if (!X.busy() && (X.may() || waitT > 25)) { waitT = 0; begin(pick()); return; } }
   if (next < 14 || X.busy()) return; if (champT <= 0 && (me.form > 0 || me.level > 2) && !X.strong()) { champT = rnd(85, 120) * busy9() * VG.K('champ'); CH.champion(); return; }
   if (packT <= 0 && me.form > 1 && !c && !X.strong()) { packT = rnd(95, 135) * busy9(); CH.raptors(min(5, 1 + me.form - (me.form > 3) + (rnd() < .4))); champT = max(champT, 25); return; }
-  if (eggT <= 0 && me.form > 0) { eggT = CH.mimic() ? rnd(170, 260) : 12; }
+  if (eggT <= 0 && me.form > 0) { eggT = CH.mimic() ? rnd(170, 260) * (G.danger9(5) ? .4 : 1) : 12; }
 }
 let hs = ''; function hud(off) { const s = off || !S ? '' : `${S.Q.name}|${S.Q.say()}|${S.Q.col}`, e = $('ev'); if (!e) return; if (s !== hs) { hs = s; e.hidden = !s; if (s) { const [n, t, c] = s.split('|'); e.style.setProperty('--c', c); e.innerHTML = `<b>${n}</b><span>${t}</span><i><u></u></i>`; } } if (s) e.querySelector('u').style.transform = `scaleX(${clamp(1 - S.t / (S.id === 'rift' ? o.end : S.Q.run)).toFixed(3)})`; }
 export function step(dt) {

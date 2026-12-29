@@ -35,7 +35,7 @@ export function bar() {
 }
 /* ---- the way to food ---- */
 let food = null, look = 0, fx = 0, fy = 0, fa = 0; const MEAT = typeof Path2D === 'undefined' ? null : new Path2D('M15.500 3a5.500 5.500 0 0 0-5.300 7l-6 6a2 2 0 1 0 1.400 1.400A2 2 0 1 0 8 19.800l6-6A5.500 5.500 0 1 0 15.500 3z');
-const far = b => hyp(b.x - me.pos.x, b.z - me.pos.z), good = b => b.state !== 'gone' && b.state !== 'bones' && !b.K.boss && !b.K.man && (b.dead ? b.meat > .05 : !b.K.hunts && !b.K.brave && !b.K.sky && !b.guard && !b.mut && !b.alpha && G.gap(b) <= 0) && far(b) < 40;
+const far = b => hyp(b.x - me.pos.x, b.z - me.pos.z), good = b => !b.rot9 && b.state !== 'gone' && b.state !== 'bones' && !b.K.boss && !b.K.man && (b.dead ? b.meat > .05 : !b.K.hunts && !b.K.brave && !b.K.sky && !b.guard && !b.mut && !b.alpha && G.gap(b) <= 0) && far(b) < 40;
 const live = b => !b.dead && b.state !== 'gone' && !b.K.boss && !b.K.man && !b.K.hunts && !b.K.sky && !b.guard && b.kind !== 'king' && G.gap(b) <= 0 && far(b) < 40; // the next one of a streak
 export function way(X, fw, fh, project, yaw, touch, dt) {
   const nx = st.next && !st.on && !(st.hint > 0), fit = nx ? live : good, want = st.on || st.hint > 0 || nx;
