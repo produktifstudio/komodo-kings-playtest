@@ -3,7 +3,7 @@ import * as A from './sound.js';
 import { In } from './input.js';
 import { MUT } from './powers.js';
 import * as CR from './cores.js';
-import * as SP from './shop.js';
+import * as SP from './shop.js'; import * as CD from './cards.js';
 const $ = i => document.getElementById(i);
 let G, me, X, mode = 0, was = null; export const init = (g, x) => { G = g; me = g.me; X = x; };
 /* swap9: how often you may still deal again, bans9: how many bans are left, ban9: what is banned. An instinct has an @ in front, some share their name with a power */
@@ -17,7 +17,7 @@ export const word = (n, free) => free ? 'Deal again, free' : `Deal again, ${n} l
 /* ---------- the ban ---------- */
 const may = k => ['egg', 'evo', 'core'].includes(k) && (me.bans9 || 0) > 0 && !me.lab && G.saved.d.runs > 0;
 export const on = () => !!mode;
-export function button(k) { const b = $('banb'); if (k === 'shop') { SP.button(b); return; } b.hidden = !may(k); b.textContent = (mode ? 'Keep them all' : `Ban ${k === 'core' ? 'an instinct' : 'a power'}, ${me.bans9} left`) + ({ kb: ' (B)', pad: ' (B)' }[In.mode] || ''); $('pick').classList.toggle('ban9', !!mode); }
+export function button(k) { const b = $('banb'); if (k === 'shop') { SP.button(b); return; } b.hidden = !may(k); CD.face(b, mode ? 'back' : 'ban', mode ? 'Keep them all' : `Ban ${k === 'core' ? 'an instinct' : 'a power'}, ${me.bans9} left`, ['B', 'B']); if (mode || k !== 'swap') CD.exit(mode ? () => toggle(k) : null, 'Keep them all'); $('pick').classList.toggle('ban9', !!mode); }
 export function off() { if (!mode) return; mode = 0; $('pick').classList.remove('ban9'); if (was) { $('pickh').textContent = was[0]; $('pickp').innerHTML = was[1]; $('pickh').style.color = was[2]; was = null; } }
 export function toggle(k) { if (k === 'shop') { X.leave(); return; } if (mode) { off(); button(k); return; } if (!may(k)) return; was = [$('pickh').textContent, $('pickp').innerHTML, $('pickh').style.color]; mode = 1; $('pickh').style.color = ''; $('pickh').textContent = 'Which one never comes back?'; $('pickp').innerHTML = 'It is gone for this whole life, and another card takes its place'; A.gong([3, 0], .16); button(k); $('cards').firstElementChild?.focus({ preventScroll: true }); }
 /* true: this card is banned now. What you own already, a fusion and a hidden power stay */

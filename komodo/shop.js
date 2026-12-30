@@ -4,7 +4,7 @@
 import * as T from 'three';
 import * as A from './sound.js';
 import * as D from './pods.js';
-import * as FT from './fate.js';
+import * as FT from './fate.js'; import * as CD from './cards.js';
 import * as MO from './mods.js';
 import * as PL from './places.js';
 import * as RL from './relics.js';
@@ -62,19 +62,19 @@ const FAVOUR = {
 function stock() { const s = me.shop9, l = MO.offers(2, s.goods?.filter(q => q.k === 'mod') || []).map(q => ({ k: 'mod', ...q, p: PRICE[q.mod] })), r = RL.roll([], .5 + .25 * me.world); l.push({ k: 'rel', id: r, p: REL[RL.LIST[r][2]] }); const f = FAVOUR.curse[5]() && rnd() < .7 ? 'curse' : FAVOUR.heal[5]() ? 'heal' : rnd() < .5 && FAVOUR.train[5]() ? 'train' : 'swap'; l.push({ k: 'fav', id: f, p: FAVOUR[f][4] }); s.goods = l; s.kings = me.kings; }
 export const due = () => !!me.shop9?.open; export function deal() { me.shop9.open = 0; talk = 1; const s = me.shop9; if (!s.goods?.length || s.kings !== me.kings) stock(); return s.goods; }
 const LINES = ['I was here before the palm oil', 'Everything has a price. Mine are fair', 'I carried this shop up from the sea', 'You were smaller last time', 'The dark one bought here too, once', 'Do not eat the goods'];
-export const head = () => ['Old Kura', `You carry ${has()} Amber<span class="dt">${LINES[(me.shop9.n = (me.shop9.n || 0) + 1) % LINES.length]}</span>`], again = () => 6 + 4 * (me.shop9?.rr || 0), word = () => `Other goods, ${again()} Amber`, can = () => has() >= again();
+export const head = () => ['Old Kura', `You carry ${has()} Amber<span class="dt">${LINES[(me.shop9.n = (me.shop9.n || 0) + 1) % LINES.length]}</span>`], again = () => 6 + 4 * (me.shop9?.rr || 0), word = () => `Other goods <em>${again()} Amber</em>`, can = () => has() >= again();
 const tag = q => q.sold ? '<em class="cost9 sold">Yours</em>' : `<em class="cost9${has() < q.p ? ' no' : ''}">${RL.face('s_amber')}<b>${q.p}</b></em>`;
 export function card(q, i) {
-  const wrap = (cls, col, f, inner) => `<button class="evo core shop9 ${cls}${q.sold ? ' gone9' : has() < q.p ? ' poor' : ''}" data-i="${i}" style="--r:${col};--f:${f}"><i>${i + 1}</i>${inner}${tag(q)}</button>`;
+  const wrap = (cls, col, f, inner) => `<button class="evo core shop9 ${cls}${q.sold ? ' sold9' : has() < q.p ? ' poor' : ''}" data-i="${i}" style="--r:${col};--f:${f}"><i>${i + 1}</i>${inner}${tag(q)}</button>`;
   if (q.k === 'mod') { const [n, t, art, st] = MO.LIST[q.mod], f = FAM[MUT[q.id][0]], old = me.mods?.[q.id]; return wrap('mod9', st ? RARE[3][1] : RARE[1][1], f.css, `<span class="on9">${VG.medal(art, MUT[q.id][0], st ? 2 : 1)}<s style="background-image:url(komodo/icons.jpg);${icon(q.id)}"></s></span><b>${n}</b><u>For ${MUT[q.id][2]}</u><span>${t}${old && !q.sold ? `. Replaces ${MO.LIST[old][0]}` : ''}</span>`); }
   if (q.k === 'rel') { const [n, t, r, f] = RL.LIST[q.id]; return wrap('r' + r, ['#d9cdb8', '#8ec5ff', '#ffc04d'][r], FAM[f].css, `${VG.medal(q.id, f, r)}<b>${n}</b><u>Relic</u><span>${t}</span>`); }
   const [n, t, art, f] = FAVOUR[q.id]; return wrap('', FAM[f].css, FAM[f].css, `${VG.medal(art, f, 1)}<b>${n}</b><u>Favour</u><span>${typeof t === 'function' ? q.sold ? 'It is gone' : t() : t}</span>`);
 }
 /* true: something changed hands */
-export function buy(i) { const q = me.shop9?.goods[i]; if (!q || q.sold) return false; if (has() < q.p) { A.play('dig', .5, 1.4); const e = $('cards').children[i]; e?.classList.remove('shake9'); void e?.offsetWidth; e?.classList.add('shake9'); return false; } me.amber -= q.p; q.sold = 1; if (q.k === 'mod') MO.put(q.id, q.mod); else if (q.k === 'rel') RL.take(q.id, 1); else FAVOUR[q.id][6](); X.changed(); G.event('bought'); A.gong([4, 7, 11, 14], .22); A.flip?.(q.k === 'mod' && MO.LIST[q.mod][3] ? 3 : 2); if (k9) k9.nod = 1; return true; }
+export function buy(i) { const q = me.shop9?.goods[i]; if (!q || q.sold) return false; if (has() < q.p) { A.play('dig', .5, 1.4); const e = $('cards').children[i]; e?.classList.remove('shake9'); void e?.offsetWidth; e?.classList.add('shake9'); return false; } me.amber -= q.p; q.sold = 1; if (q.k === 'mod') MO.put(q.id, q.mod); else if (q.k === 'rel') RL.take(q.id, 1); else FAVOUR[q.id][6](); X.changed(); G.event('bought'); A.real('trade', 1); A.gong([4, 7, 11, 14], .22); A.flip?.(q.k === 'mod' && MO.LIST[q.mod][3] ? 3 : 2); if (k9) k9.nod = 1; return true; }
 export function reroll() { if (!can()) { A.play('dig', .5, 1.4); return false; } me.amber -= again(); me.shop9.rr = (me.shop9.rr || 0) + 1; stock(); A.gong([2, 5], .16); return true; }
 export const left = () => { away = 0; talk = 0; me.inv = max(me.inv, 1.2); A.gong([4, 0], .14); };
-export const button = b => { b.hidden = false; b.textContent = 'Leave' + ({ kb: ' (B)', pad: ' (B)' }[In.mode] || ''); };
+export const button = b => { b.hidden = false; CD.face(b, 'back', 'Leave Old Kura', ['B', 'B']); CD.exit(b.onclick, 'Leave Old Kura'); };
 
 /* ---------- every step ---------- */
 let todo = null; export const warm9 = () => { if (!todo) { if (!PL.ready()) return 1; todo = PL.kinds(); } if (todo.length) { const o = todo.shift()(); if (o) { o.castShadow = o.receiveShadow = true; G.E.begin(o); } } return todo.length; }; /* how many are left */
@@ -83,13 +83,16 @@ export function step(dt, time) {
   hud(dt); pieces(dt, time); if ((T0 -= dt) < 0) { T0 = .5; const n = MO.loose(); if (n) { me.amber = has() + 12 * n; G.side(`What Kura put on it came loose: ${12 * n} Amber`, FAM.ember.css); X.changed(); } }
   if (me.lab || me.daily9 && me.form < 2) return; const s = me.shop9;
   if (s && s.w !== me.world) { clearAll(); me.shop9 = null; return; }
-  if (!s) { if (me.form < 2 || !X.calm() || !PL.ready()) { if (me.form > 0) PL.load(); return; } if (T0 < .48) return; const q = ground(6.4, 34, 92, X.taken()); if (!q) { T0 = 6; return; } me.shop9 = { x: q[0], z: q[1], yaw: atan2(me.pos.x - q[0], me.pos.z - q[1]), w: me.world, goods: [], kings: -1, rr: 0, n: rnd(6) | 0 }; settle(); G.later(2.5, () => { if (me.shop9 && G.playing()) { G.banner('Old Kura is here', `${Math.round(far(me.shop9))} meters away. She trades for Amber`, 1); A.gong([0, 4, 7], .18); } }); return; }
+  if (!s) { if (me.form < 3 && me.world < 2 || me.form < 2 || !X.calm() || !PL.ready()) { if (me.form > 0) PL.load(); return; } if (T0 < .48) return; const q = ground(6.4, 34, 92, X.taken()); if (!q) { T0 = 6; return; } me.shop9 = { x: q[0], z: q[1], yaw: atan2(me.pos.x - q[0], me.pos.z - q[1]), w: me.world, goods: [], kings: -1, rr: 0, n: rnd(6) | 0 }; settle(); G.later(2.5, () => { if (me.shop9 && G.playing()) { G.banner('Old Kura is here', `${Math.round(far(me.shop9))} meters away. She trades for Amber`, 1); A.gong([0, 4, 7], .18); A.real('kura', .9); } }); return; }
   if (!PL.ready()) { PL.load(); return; } if (!solids.length) settle(); const d = far(s); if (d < 105) { if (!k9) stand(); } else if (d > 125 && k9) leave9();
   if (!light) { const y = height(s.x, s.z); light = D.card9(s.x, y, s.z, COL.map(v => v * 1.15), 24); G.E.scene.add(light); } light.visible = d > 13; light.material.uniforms.k.value = clamp((d - 13) / 30, 0, .9);
   if (!k9) return; const [rx, rz] = rug(s), r = hyp(rx - me.pos.x, rz - me.pos.z), a = turn(s.yaw, atan2(me.pos.x - s.x, me.pos.z - s.z)); PL.live(k9, dt, d < 26 && !(me.hid > .9) ? a : null, talk || clamp((13 - d) / 5)); if (d < 30 && rnd() < dt * 3) G.fx.spark(s.x + rnd(-2, 2), height(s.x, s.z) + rnd(3, 6), s.z + rnd(-2, 2), [1, .5, .15], { v: .1, up: .35, size: .10, life: 2.4 });
-  if (r > 5) away = 1; if (r < 1.6 + .35 * me.size && away && X.calm() && !me.dash && !me.leap) { if (X.hot()) { if (!said) { said = 1; G.side('Kura waits until nothing hunts you', FAM.ember.css); G.later(8, () => { said = 0; }); } } else { me.shop9.open = 1; } }
+  /* the first visit opens by itself, so nobody walks past the shop without knowing what it is. After that only the key does */ if (r > 5) away = 1; if (r < REACH() * .7 && away && !G.saved.d.tips.kura) press();
 }
-export const near = () => { const s = me.shop9; if (!s || !k9) return ''; const [x, z] = rug(s), d = hyp(x - me.pos.x, z - me.pos.z); return d < 9 && d > 1.8 ? 'Old Kura. Step onto her rug to trade' : ''; };
+const REACH = () => 2.4 + .4 * me.size, off = () => { const s = me.shop9; if (!s || !k9) return 99; const [x, z] = rug(s); return hyp(x - me.pos.x, z - me.pos.z); };
+/* E on her rug. true: her goods are on the way */
+export function press() { if (off() > REACH() || !X.calm() || me.dash || me.leap || me.shop9.open) return 0; if (X.hot()) { if (!said) { said = 1; G.side('Kura waits until nothing hunts you', FAM.ember.css); G.later(8, () => { said = 0; }); } return 0; } me.shop9.open = 1; if (!G.saved.d.tips.kura) { G.saved.d.tips.kura = 1; G.saved.save(); } return 1; }
+export const near = () => { const d = off(); return d < REACH() ? 'Press E to trade with Old Kura' : d < 9 ? 'Old Kura. Step onto her rug to trade' : ''; };
 /* on the map: a lamp. C is turned with the map already */
 export function map(C, u, yaw) { const s = me.shop9; if (!s) return; let x = (s.x - me.pos.x) * u, y = (s.z - me.pos.z) * u; const r = hyp(x, y); if (r > 124) { x *= 124 / r; y *= 124 / r; } C.save(); C.translate(x, y); C.rotate(PI - yaw); C.fillStyle = '#2a1206'; C.beginPath(); C.arc(0, 0, 15, 0, 7); C.fill(); C.fillStyle = '#ffab2e'; C.beginPath(); C.moveTo(-3, -11); C.lineTo(3, -11); C.lineTo(8, -4); C.lineTo(8, 5); C.lineTo(3, 11); C.lineTo(-3, 11); C.lineTo(-8, 5); C.lineTo(-8, -4); C.closePath(); C.fill(); C.fillStyle = '#fff0c4'; C.beginPath(); C.arc(0, 0, 3.6, 0, 7); C.fill(); C.restore(); }
 export const lines = () => MO.lines(); export const at = () => me.shop9 ? [me.shop9] : [];

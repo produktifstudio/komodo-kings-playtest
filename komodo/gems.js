@@ -15,18 +15,20 @@ const shape = () => {
   for (let t = 0; t < P.length / 9; t++) { const q = t % 5; if (q === 4) continue; const k = q % 2 ? 2 : 1; for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) gm[(t * 3 + v) * 3 + u] = u === k ? 1 : u === v ? 1 : 0; }
   g.setAttribute('gm', new T.Float32BufferAttribute(gm, 3)); g.computeVertexNormals(); return g;
 };
-const look = () => lit(new T.MeshStandardMaterial({ roughness: .2, envMapIntensity: .55 }), s => {
-  s.uniforms.kNi = U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gm;varying vec3 vGm,vGp;varying float vGs;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGm=gm;vGp=position;vGs=0.;\n#ifdef USE_INSTANCING\nvGs=fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.73);\n#endif');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGm,vGp;varying float vGs;uniform float kNi,kTime;vec3 gC;float gE,gI,gH;float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float gn(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}')
+const look = () => lit(new T.MeshStandardMaterial({ roughness: .13, envMapIntensity: .8 }), s => {
+  s.uniforms.kNi = U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gm;varying vec3 vGm,vGp,vGv;varying float vGs;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGm=gm;vGp=position;vGs=0.;\n#ifdef USE_INSTANCING\nvGs=fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.73);{mat3 q9=mat3(instanceMatrix);vGv=((cameraPosition-instanceMatrix[3].xyz)*q9)/vec3(dot(q9[0],q9[0]),dot(q9[1],q9[1]),dot(q9[2],q9[2]))-position;}\n#endif');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGm,vGp,vGv;varying float vGs;uniform float kNi,kTime;vec3 gC;float gE,gI,gH,gV,gF;float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float gn(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}')
     .replace('#include <color_fragment>', `vec3 fn=normalize(cross(dFdx(vGp),dFdy(vGp)));gC=vec3(.6);
       #ifdef USE_COLOR
       gC=vColor.rgb;
       #endif
       gH=clamp((vGp.y+.08)/1.8,0.,1.);float e=min(vGm.x,min(vGm.y,vGm.z)),w=max(fwidth(e),1e-4);gE=(1.-smoothstep(.3,1.5,e/w))*(.35+.65*gn(vGp.yx*9.+vGs*7.))*clamp(1.5-w*14.,0.,1.);float bev=smoothstep(.09,.02,e)*clamp(1.3-w*10.,0.,1.);
-      vec2 in9=vGp.xy*vec2(7.,2.1)+fn.xz*5.+vGs*31.;gI=smoothstep(.30,.78,gn(in9)*.6+gn(in9*2.7+vec2(3.,vGp.z*6.))*.4); // clouds and cracks inside, other ones behind every side
-      vec3 deep=gC*gC*.10+.006,sat=pow(gC,vec3(1.6)),mid=sat*.62+.006,tip=sat*.60+gC*.26+.05;diffuseColor.rgb=mix(mix(deep,mid,smoothstep(.0,.45,gH)),tip,smoothstep(.45,1.,gH))*(.55+.75*gI)+(bev*.10+gE*.12)*(gC*.5+.5)*(.35+.65*gH);`)
+      /* you look into it: a cloud close under the surface and straight breaks deep inside, each where the bent line of sight meets it. So they slide against the edges when you walk past */
+      vec3 v9=normalize(vGv),b9=normalize(-v9-fn*.9);gF=fract(sin(dot(floor(fn*7.+.5),vec3(12.99,78.23,37.72))+vGs*17.)*4375.85);vec3 p1=vGp+b9*.07,p2=vGp+b9*.21;float n1=gn(vec2(p1.x+p1.z*.7,p1.y)*vec2(9.,2.2)+vGs*31.),n2=gn(vec2(p2.x-p2.z*.6,p2.y*.5)*7.+vGs*57.);
+      gI=smoothstep(.25,.85,n1)*(.55+.45*gF);float l1=dot(p2,vec3(1.9*gF-.8,1.35,1.4-2.2*vGs))+vGs*7.,l2=dot(p2,vec3(-1.5+vGs,-.95,1.7*gF))*1.7+gF*5.;gV=max((1.-smoothstep(.0,.07,abs(fract(l1)-.5)))*smoothstep(.42,.80,n2),(1.-smoothstep(.0,.05,abs(fract(l2)-.5)))*smoothstep(.55,.25,n2)*.8)+.55*smoothstep(.55,.95,n2);
+      vec3 sat=pow(gC,vec3(1.9)),deep=sat*sat*.16+.004;diffuseColor.rgb=mix(deep,sat*.42+.012,smoothstep(.05,1.,gH)*(.35+.65*gI))*(.55+.75*gF)+(bev*.16+gE*.22)*(gC*.6+.4)*(.25+.75*gH);`)
     .replace('#include <emissivemap_fragment>', `{float vw=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.5),beat=.86+.14*sin(kTime*1.15+vGs*20.),n9=min(kNi,1.);
-      totalEmissiveRadiance+=pow(gC,vec3(1.+.8*n9))*beat*((.07+.36*gH*gH+.20*vw)*(.45+.9*gI)+gE*.25*gH)*(1.+n9*2.6)*(1.-n9*(.2*smoothstep(.45,.70,gC.g)+.4*max(gC.g-gC.r,0.)))*mix(1.,.62+.50*gH*gH,n9);}`) /* green, yellow and ice are brighter for the eye than red and violet: at night they get less, or they lose every shade and look like a flat sign */
+      totalEmissiveRadiance+=pow(gC,vec3(1.+.8*n9))*beat*((.03+.40*gH*gH*gH+.12*vw)*(.20+1.1*gI)*(.6+.8*gF)+gV*(.10+.62*gH)*mix(1.,.55,n9)+gE*.30*gH)*(1.+n9*2.6)*(1.-n9*(.2*smoothstep(.45,.70,gC.g)+.4*max(gC.g-gC.r,0.)))*mix(1.,.62+.50*gH*gH,n9);}`) /* green, yellow and ice are brighter for the eye than red and violet: at night they get less, or they lose every shade and look like a flat sign */
     .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n{vec3 m9=totalEmissiveRadiance;gl_FragColor.a+=.333*max(m9.r,max(m9.g,m9.b))*min(kNi,1.);}'); // its own light keeps its colour at night, see shine() in engine.js
 });
 /* the crystals of one place. Keeps its mesh, so that nothing new is built during play */

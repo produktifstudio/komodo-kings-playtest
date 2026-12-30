@@ -10,7 +10,7 @@ const head = b => { if (b.see9) return v.copy(b.see9); const h = b.body?.b.head;
 /* a step to the side or back, over the ground, if there is room */
 function go(me, b, d, a, time) { const x = me.pos.x + sin(a) * d, z = me.pos.z + cos(a) * d; if (!b.lock9 || wet(x, z) > .05 || !clear(x, z, .5 * me.size) || abs(height(x, z) - me.pos.y) > .5 * d + .1) return; A.go = { x: b.lock9[0], z: b.lock9[1], dx: x - me.pos.x, dz: z - me.pos.z, t: 0, d: time }; }
 export function step(dt, me, c, shake, time) {
-  const b = c?.b; if (!b || b.reel || dt <= 0) { if (!b) A = null; return b ? A?.o : null; } if (!A || A.b !== b) A = { b, s: {}, t: 0, sh: shake, jolt: 0, next: rnd(.5, 1), low: rnd(2, 3), go: null, o: {}, k: 0 }; const S = me.size, o = A.o; A.t += dt; A.k = min(1, A.k + dt * 2.5);
+  const b = c?.b; if (!b || b.reel && !b.reel.act || dt <= 0) { if (!b) A = null; return b ? A?.o : null; } if (!A || A.b !== b) A = { b, s: {}, t: 0, sh: shake, jolt: 0, next: rnd(.5, 1), low: rnd(2, 3), go: null, o: {}, k: 0 }; const S = me.size, o = A.o; A.t += dt; A.k = min(1, A.k + dt * 2.5);
   /* blows are felt: the picture shakes, so does the ground under you */
   const up = shake - A.sh; A.sh = shake; A.jolt = max(0, A.jolt - dt * 1.25); if (up > .45 && A.jolt < .45) { A.jolt = clamp(up * .8, .5, 1.1); (A.s.cr ||= { x: 0, v: 0 }).v += 7 * A.jolt; (A.s.wg ||= { x: 0, v: 0 }).v += 9 * A.jolt; const h = head(b), w = atan2(me.pos.x - h.x, me.pos.z - h.z); go(me, b, (.35 + .75 * A.jolt * smooth(26, 10, hyp(h.x - me.pos.x, h.z - me.pos.z))) * S, w + rnd(-.25, .25), .55); A.next = rnd(1.1, 1.8); }
   if ((A.next -= dt) < 0 && !A.go) { A.next = rnd(1.3, 2.6); go(me, b, rnd(.22, .42) * S, me.yaw + (rnd() < .5 ? 1 : -1) * rnd(1.2, 2.4), rnd(.5, .7)); }

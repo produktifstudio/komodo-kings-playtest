@@ -6,7 +6,11 @@ let G, me; export const init = g => { G = g; me = g.me; };
 /* q: what is going on now. kind: mash, roll or beat */
 export let q = null; export const on = () => !!q, clear = () => { q = null; };
 export function start(o) { if (q || me.fake || !G.playing()) return false; q = { kind: 'mash', title: '', need: 8, n: 0, t: 0, d: 3, side: 0, pop: 0, bad: 0, drain: .9, hits: 0, ...o }; if (q.kind === 'beat') { q.k = 0; q.v ||= 1.35; } G.stop(.12); A.gong([2, 5], .12); return true; }
-const done = ok => { const o = q; q = null; me.qcool = .35; (ok ? o.win : o.lose)?.(o); if (ok) A.gong([4, 7, 9], .16); };
+/* a struggle with an animal is something special: one, then none for REST seconds. Giants, Kings, machines and Jaka do not count */
+const REST = 50; export const rests = (s = REST) => { me.rest9 = s; }, may = () => !q && !(me.qcool > 0) && !(me.rest9 > 0);
+/* an animal clearly larger than you. Anything else goes down from your bites alone */
+export const larger = b => b.K.r * b.size > .62 * me.size;
+const done = ok => { const o = q; q = null; me.qcool = .35; if (o.wild) rests(); (ok ? o.win : o.lose)?.(o); if (ok) A.gong([4, 7, 9], .16); };
 /* a key: Space, KeyA or KeyD. Returns true when it was used */
 export function key(k) {
   if (!q || q.t < .12) return !!q; if (q.kind === 'mash') { if (k !== 'Space') return false; q.n++; q.pop = 1; q.tap?.(q); A.bite(); G.shake(.3); }
@@ -14,7 +18,7 @@ export function key(k) {
   if (q.kind === 'beat') { if (k !== 'Space') return false; const e = Math.abs(q.k - 1); if (e < .20) { q.n++; q.pop = 1; q.perfect = e < .07; q.tap?.(q); q.k = -.18; q.v *= 1.07; } else { q.miss = (q.miss || 0) + 1; q.bad = 1; q.k = -.25; A.hiss(.3, .15, 500); if (q.miss > (q.lives ?? 2)) { done(false); return true; } } }
   if (q && q.n >= q.need) done(true); return true;
 }
-export function step(dt) { me.qcool = Math.max(0, (me.qcool || 0) - dt); if (!q) return; const Q = q; if (Q.b && (Q.b.state === 'gone' || Q.b.dead)) { q = null; return; } Q.t += dt; Q.pop = Math.max(0, Q.pop - dt * 5); Q.bad = Math.max(0, Q.bad - dt * 3); Q.step?.(dt, Q); if (q !== Q) return; if (Q.kind === 'beat') { Q.k += dt * Q.v; if (Q.k > 1.24) { Q.k = -.2; Q.bad = 1; Q.miss = (Q.miss || 0) + 1; if (Q.miss > (Q.lives ?? 2)) done(false); } } else if (Q.kind === 'mash') Q.n = Math.max(0, Q.n - dt * Q.drain); if (q === Q && Q.t > Q.d && Q.kind !== 'beat') done(false); }
+export function step(dt) { me.qcool = Math.max(0, (me.qcool || 0) - dt); me.rest9 = Math.max(0, (me.rest9 || 0) - dt); if (!q) return; const Q = q; if (Q.b && (Q.b.state === 'gone' || Q.b.dead)) { q = null; return; } Q.t += dt; Q.pop = Math.max(0, Q.pop - dt * 5); Q.bad = Math.max(0, Q.bad - dt * 3); Q.step?.(dt, Q); if (q !== Q) return; if (Q.kind === 'beat') { Q.k += dt * Q.v; if (Q.k > 1.24) { Q.k = -.2; Q.bad = 1; Q.miss = (Q.miss || 0) + 1; if (Q.miss > (Q.lives ?? 2)) done(false); } } else if (Q.kind === 'mash') Q.n = Math.max(0, Q.n - dt * Q.drain); if (q === Q && Q.t > Q.d && Q.kind !== 'beat') done(false); }
 /* all struggles sit at the bottom, below your animal. The powers step aside for them */
 export const low = h => h - (h < 480 ? 46 : 62);
 export function draw(X, w, h, label, time) {

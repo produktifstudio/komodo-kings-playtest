@@ -23,6 +23,11 @@ export function fit(l, me, first) { rest = []; if (!first || l.length < 4) retur
   const best = [...l].sort((a, b) => s[b] - s[a]).slice(0, 3); rest = l.filter(k => !best.includes(k)); return l.filter(k => best.includes(k)); }
 
 /* details: under the card you point at or move to, or on all of them after the Details button. A panel that has just opened shows none */
-let all = 0; const paint = () => { $('pick').classList.toggle('all', !!all); $('det').textContent = (all ? 'Less' : 'Details') + (In.mode === 'kb' ? ' (Q)' : ''); };
-export const toggle = () => { all = !all; paint(); }, open = () => { $('pick').classList.remove('look'); paint(); }, key = () => ({ kb: ' (R)', pad: ' (Y)' })[In.mode] || '';
+/* the buttons under the cards all look alike: a small drawing, a word, and the key on a cap of its own. key: [keyboard, gamepad] */
+const DRAW = { back: 'M10 5 3 12l7 7M3.5 12H21', deal: 'M20 11a8 8 0 1 0-2.2 6.3M20.5 5v6h-6', ban: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.8 5.8l12.4 12.4', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5.5M12 7.6v.2', shut: 'M6 6l12 12M18 6 6 18', all: 'M4 7h16M4 12h16M4 17h16' };
+export const face = (b, art, word, key) => { const k = { kb: key?.[0], pad: key?.[1] }[In.mode], h = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DRAW[art]}"/></svg><span>${word}</span>${k ? `<kbd>${k}</kbd>` : ''}`; if (b.h9 !== h) { b.h9 = h; b.innerHTML = h; } };
+/* the way out in the corner. It is there on every screen that you may leave without choosing. does: what leaving does, or nothing */
+export const exit = (does, say) => { const b = $('pickx'); b.hidden = !does; b.onclick = does || null; b.setAttribute('aria-label', say || 'Close'); if (does) face(b, 'shut', '', ['Esc']); };
+let all = 0; const paint = () => { $('pick').classList.toggle('all', !!all); face($('det'), 'info', all ? 'Less' : 'Details', ['Q']); };
+export const toggle = () => { all = !all; paint(); }, open = () => { $('pick').classList.remove('look'); paint(); }, key = ['R', 'Y'];
 export function init() { const p = $('pick'), look = () => p.classList.add('look'); p.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) look(); }); $('cards').addEventListener('focusin', e => { if (e.relatedTarget?.closest?.('#pick')) look(); }); $('det').onclick = toggle; }

@@ -5,23 +5,23 @@ import { TUNE } from './rules.js';
 import { FAM } from './gear.js';
 import * as TA from './tales.js';
 import { CURSES } from './fuse.js';
-import { V, height, wet, slope, clear, clamp, mix, rnd, reach } from './island.js';
+import { V, LAND, height, wet, slope, clear, clamp, mix, rnd, reach } from './island.js';
 const hyp = Math.hypot, sin = Math.sin, cos = Math.cos, BIG = ['boar', 'cow', 'buffalo', 'bull', 'tiger', 'lion'], FADE = 150, STAY = 25; // an egg that nothing guards is gone after 150 seconds. A dead giant waits 25 seconds for you
 let G, me, X, fly = null; export const init = (g, x) => { G = g; me = g.me; X = x; };
 /* what this life has had so far. It lives in me.loot, so it is saved with the life. kit: how many of the easy eggs were laid, lie: the eggs on the ground, prize: 1 the giant's egg is waiting, 2 you are reading its cards. open: how rare the egg is whose cards you are reading, plus 1. rex, gold: the island and the day of their last egg */
-export const fresh = () => { fly = null; return { on: 0, t: 0, kit: 0, grown: 0, elite: [], big: [], alphas: 0, lie: [], prize: 0, open: 0, rex: 0, gold: 0, leg: 0 }; };
+export const fresh = () => { fly = null; return { on: 0, t: 0, kit: 0, grown: 0, elite: [], big: [], alphas: 0, lie: [], prize: 0, open: 0, rex: 0, gold: 0, leg: 0, last: -400 }; };
 const put = (q, r, why, o) => q && Object.assign(D.put(...q, r, o?.curse), { why }, o);
 /* a new nest, a new island, or a life you go on with */
 export function start() {
   const f = fresh(), l = { ...f, ...me.loot }; for (const k in f) if (typeof l[k] !== typeof f[k] || Array.isArray(l[k]) !== Array.isArray(f[k])) l[k] = f[k]; me.loot = l; if (l.on) { for (const q of l.lie) if (q?.length > 3 && q.slice(0, 3).every(Number.isFinite)) q[4] === 'guard' || q[4] === 'camp' ? guarded(0, 0, q) : (q[4] === 'bones' && TA.grave(q, G.saved.d.last), 0) || put([q[0], q[1]], clamp(q[2] | 0, 0, 4), q[4], { ...CURSES[q[3]] ? { curse: q[3] } : {}, ...q[4] === 'king' ? { big: 1 } : q[4] === 'drop' ? { till: FADE } : {} }); return; }
   l.on = 1; if (me.t > 200 && !l.kit) l.kit = 3; l.t = TUNE.podEvery; if (l.kit >= 3 || me.world > 1) { l.kit = 3; l.grown = 1; guarded(45, 80); return; }
-  l.kit = 2; l.t = TUNE.kit * rnd(.7, 1.3); const w = [58, 34, 8, 0]; put(D.place(17, 30), D.rare(w), 'kit'); { const B = G.saved.d.last, s = B?.l && (D.place(34, 58) || D.place(40, 75) || D.place(30, 100)); if (s) { put(s, D.rare(w), 'bones'); TA.grave(s, B); l.kit = 3; l.t = every(); } }
+  l.kit = 3; l.t = every(); const w = [58, 34, 8, 0]; put(D.place(20, 34), D.rare(w), 'kit'); { const B = G.saved.d.last, at = B?.p && B.land === LAND.seed && hyp(B.p[0] - me.pos.x, B.p[1] - me.pos.z) > 26 && height(...B.p) > 1.3 && wet(...B.p) < -.4 && clear(...B.p, 1.2) ? B.p : null, s = B?.l && (B.land === undefined || B.land === LAND.seed) /* they lie on the island you died on, and where you fell if there is room */ && (at || D.place(34, 58) || D.place(40, 75) || D.place(30, 100)); if (s) { put(s, D.rare(w), 'bones'); TA.grave(s, B); l.kit = 3; l.t = every(); } }
 }
 export const save = () => { me.loot.lie = D.pods.filter(p => p.why !== 'boss').map(p => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, p.r, p.curse || '', p.till ? 'drop' : p.why]); /* an egg in Jaka's hands lies where he stands when you come back */ for (const b of G.beasts) if (b.jaka?.egg !== undefined && !b.dead && b.state !== 'gone') me.loot.lie.push([...(firm(b.x, b.z) ? [b.x, b.z] : dry(b.x, b.z)).map(v => Math.round(v * 10) / 10), b.jaka.egg, '', 'drop']); };
 /* one egg and the animal that watches it. An alpha watches the good ones. A cursed egg asks its own price on top */
 export function guarded(lo = 45, hi = 90, old) {
   const q = old || D.place(lo, hi) || D.place(lo, 130); if (!q) return null; let r = old ? old[2] : X.rarity([0, 62, 28, 9, 1]), curse = old ? old[3] || undefined : undefined; const free = Object.keys(CURSES).filter(c => !me.curse.includes(c)); if (!old && me.form > 0 && me.curse.length < 2 && rnd() < .14) { curse = free[rnd(free.length) | 0]; r = Math.min(4, r + 1); }
-  const p = put([q[0], q[1]], r, 'guard', { curse }), k = ['boar', 'boar', 'boar', 'buffalo', 'buffalo'][Math.min(4, me.form)], a = rnd(6.28), b = G.make(k, q[0] + sin(a) * 4, q[1] + cos(a) * 4, { mut: me.form > 1 ? Object.keys(FAM)[rnd(7) | 0] : undefined, hp: me.form < 2 ? .8 : r > 1 ? 1.4 : 1, alpha: me.form < 2 ? undefined : r > 2 && me.form > 2 ? ['armor', 'frenzied'] : r > 1 ? ['armor'] : undefined }); b.home = [q[0], q[1]]; b.guard = 1; if (me.form < 2) b.fair = 1; /* a Juvenile can win its first fight for an egg */ return p;
+  const p = put([q[0], q[1]], r, 'guard', { curse }), k = ['boar', 'boar', 'boar', 'buffalo', 'buffalo'][Math.min(4, me.form)], a = rnd(6.28), b = G.make(k, q[0] + sin(a) * 4, q[1] + cos(a) * 4, { mut: me.form > 1 ? Object.keys(FAM)[rnd(7) | 0] : undefined, hp: me.form < 2 ? .8 : r > 1 ? 1.4 : 1, alpha: me.form < 2 ? undefined : r > 2 && me.form > 2 ? ['armor', 'frenzied'] : r > 1 ? ['armor'] : undefined }); b.home = [q[0], q[1]]; b.guard = 1; if (me.form < 2) b.fair = 1; /* a Juvenile can win its first fight for an egg */ if (!old) me.loot.last = me.t; return p;
 }
 export function step(dt) { // the clock. A new egg comes only when none is left, or when you walked far away from the old one
   const l = me.loot; if (!l.grown && me.form > 0) { l.grown = 1; l.t = every(); guarded(45, 70); G.tip('eggs', 'Eggs are rare now', 'Something strong guards every egg. Kings, giants and the best hunters carry one'); }
@@ -30,22 +30,24 @@ export function step(dt) { // the clock. A new egg comes only when none is left,
   if (me.form < 1) return; const old = D.pods.filter(p => !p.big && p.why !== 'bones' && (p.t < 200 || hyp(p.x - me.pos.x, p.z - me.pos.z) < 60)); if (old.length) { l.t = 12; return; } for (const p of D.pods.filter(p => !p.big && p.why !== 'bones')) D.drop(p); l.t = guarded() ? every() : 5;
 }
 const every = () => TUNE.podEvery * X.slow();
+/* an egg is only a find when the last one is long gone. Luck and streaks ask here first. Kings, giants and what a sign promised do not */
+export const due = () => me.world > 3 || me.t - me.loot.last > (me.world < 2 ? 300 : 210) * X.slow();
 /* the nearest dry ground you can walk to. A King may die in the water, a flying hunter over a cliff, and the egg must not be lost there */
 const firm = (x, z) => reach(x, z) && wet(x, z) < -.15 && height(x, z) > .5 && slope(x, z) < .8 && clear(x, z, .5), dry = (x, z) => { for (let r = 1; r < 70; r += .8) for (let i = 0, n = 6 + r * 2 | 0, a = rnd(6.28); i < n; i++) { const w = a + i / n * 6.2832, X = x + sin(w) * r, Z = z + cos(w) * r; if (firm(X, Z)) return [X, Z]; } return [me.pos.x, me.pos.z]; };
 /* an egg that falls out of something you killed. Only the egg that low tide leaves on the wet sand may lie outside the island */
-export const fall = (x, z, r, why = 'drop', o) => { if (why !== 'sea' && !(reach(x, z) && wet(x, z) < .15 && slope(x, z) < 1 && clear(x, z, .2))) [x, z] = dry(x, z); const p = put([x, z], r, why, { till: FADE, ...o }); G.fx.sky(x, z, D.RGB[r], .8); A.gong([5, 7, 9], .16); return p; };
+export const fall = (x, z, r, why = 'drop', o) => { if (why !== 'sea' && !(reach(x, z) && wet(x, z) < .15 && slope(x, z) < 1 && clear(x, z, .2))) [x, z] = dry(x, z); const p = put([x, z], r, why, { till: FADE, ...o }); me.loot.last = me.t; me.loot.t = Math.max(me.loot.t, 240); G.fx.sky(x, z, D.RGB[r], .8); A.gong([5, 7, 9], .16); return p; };
 /* what a kill is worth besides food. Sets b.pod, the egg it leaves behind */
 export function killed(b) {
-  const l = me.loot; if (b.elite && b.pod === undefined) { const k = b.role || b.kind; if (!l.elite.includes(k)) { l.elite.push(k); b.pod = X.rarity([0, 0, 70, 26, 4]); } else if (rnd() < .08) b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'elite'; }
-  if (b.alpha) { l.alphas++; if (l.alphas % 3 === 0) X.train(); if (b.pod === undefined && rnd() < .035) { b.pod = X.rarity([0, 46, 38, 16]); b.why9 = 'alpha'; } }
+  const l = me.loot, d = due(); if (d && b.elite && b.pod === undefined) { const k = b.role || b.kind; if (!l.elite.includes(k)) { l.elite.push(k); b.pod = X.rarity([0, 0, 70, 26, 4]); } else if (rnd() < .08) b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'elite'; }
+  if (b.alpha) { l.alphas++; if (l.alphas % 3 === 0) X.train(); if (d && b.pod === undefined && rnd() < .035) { b.pod = X.rarity([0, 46, 38, 16]); b.why9 = 'alpha'; } }
 }
-export const taught = () => me.loot.alphas % 3 === 0 ? 'That is three. You may train a power' : '', gold = b => rnd() < .25 && me.loot.gold !== me.day ? (me.loot.gold = me.day, X.egg(b.x, b.z, X.rarity([0, 12, 46, 34, 8]), 'gold'), 1) : (X.gain(X.need() * .25, b), 0);
+export const taught = () => me.loot.alphas % 3 === 0 ? 'That is three. You may train a power' : '', gold = b => rnd() < .25 && due() && me.loot.gold !== me.day ? (me.loot.gold = me.day, X.egg(b.x, b.z, X.rarity([0, 12, 46, 34, 8]), 'gold'), 1) : (X.gain(X.need() * .25, b), 0);
 /* a new tyrannosaur walks in a minute after the last one, so only the first on each island has an egg. In the same way one golden animal a day carries one */
 export const rex = b => { if (me.loot.rex === me.world) return 0; me.loot.rex = me.world; X.egg(b.x, b.z, 3, 'rex', { till: 0 }); return 1; };
 /* the first big animal of each kind helps you grow */
 export const ate = b => { const l = me.loot; if (!BIG.includes(b.kind) || l.big.includes(b.kind)) return; l.big.push(b.kind); X.gain(X.need() * .15, b); G.say(b, 'FIRST ' + b.K.name.toUpperCase(), '#ffd66b', 28, 2); };
-/* every second night the leader of the pack carries an egg */
-export function pack() { if (me.form < 2 || me.day % 2) return 0; const b = G.beasts.find(b => b.lead && b.kind === 'dog' && !b.dead && b.pod === undefined); if (!b) return 0; b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'pack'; return 1; }
+/* the leader of the pack at night: an egg if the last one is long gone */
+export function pack(b) { if (me.form < 2 || !due()) return 0; me.loot.last = me.t; b.pod = X.rarity([0, 60, 30, 10]); b.why9 = 'pack'; return 1; }
 /* the egg behind a name on top of the screen: how rare it is, or -1 */
 export const carries = b => !b || X.demo() && b.K.boss ? -1 : b.K.boss ? 4 : b.kind === 'king' ? me.kings >= 2 ? 4 : 3 : b.pod ?? -1;
 /* which eggs the map shows */

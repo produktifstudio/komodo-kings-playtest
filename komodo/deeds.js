@@ -43,8 +43,12 @@ let tick = 0; export function step(dt) {
 /* the list under the nest, and the one line on the end screen that says what was close */
 const row = k => { const [n, t, art, el] = face(k), [, deed, of, unit] = LOCK[k], done = !!D.deed9[k], b = min(of, D.deedn[k] || 0); return `<li class="${done ? 'got' : ''}">${VG.medal(art, el, done ? 2 : 0)}<div><b>${n}</b><span>${done ? t : deed}</span>${done || of < 2 ? '' : `<em>Best: ${b} of ${of} ${unit}</em>`}</div></li>`; };
 export const html = () => `<h3>Unlocks <em>${count()} of ${IDS.length}</em></h3><p>A deed opens them once, and then they can turn up in every life</p><ul>${[...IDS].sort((a, b) => !!D.deed9[a] - !!D.deed9[b]).map(row).join('')}</ul>`;
+/* how much of it you had. The island you start on is no step towards the third one */
+const part = (k, v) => k === 'bell' ? max(0, v - 1) / 2 : v / LOCK[k][2];
+/* for the home screen: the lock that is closest, measured by your best life */
+export const aim = () => { if (!D || X.demo()) return ''; const k = IDS.filter(k => !D.deed9[k]).sort((a, b) => part(b, D.deedn[b] || 0) - part(a, D.deedn[a] || 0))[0]; if (!k) return ''; const [, deed, of, unit] = LOCK[k], v = min(of, D.deedn[k] || 0); return `Next unlock, ${face(k)[0]}: ${deed[0].toLowerCase() + deed.slice(1)}${of > 1 && v > (k === 'bell' ? 1 : 0) ? `. Your best is ${v} of ${of}` : ''}.`; };
 export function nextHTML() {
   if (off() || me.daily9) return ''; const won = (me.new9 || []).at(-1); if (won) { const [n, t, art, el] = face(won); return `<li class="won dd">${VG.medal(art, el, 2)}<div><u>Unlocked for good</u><b>${n}</b><span>${t}</span></div></li>`; }
-  const l = IDS.filter(k => !D.deed9[k]).map((k, i) => [k, (me.dd9?.[k] || 0) / LOCK[k][2], i]).sort((a, b) => b[1] - a[1] || a[2] - b[2])[0]; if (!l) return ''; const [k, q] = l, [n, , art, el] = face(k), [, deed, of, unit] = LOCK[k];
+  const l = IDS.filter(k => !D.deed9[k]).map((k, i) => [k, part(k, me.dd9?.[k] || 0), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2])[0]; if (!l) return ''; const [k, q] = l, [n, , art, el] = face(k), [, deed, of, unit] = LOCK[k];
   return `<li class="dd">${VG.medal(art, el, 0)}<div><u>Next unlock</u><b>${n}</b><span>${deed}</span>${of > 1 ? `<div class="b"><b style="transform:scaleX(${min(1, q).toFixed(3)})"></b></div><em>${min(of, me.dd9?.[k] || 0)} of ${of} ${unit}</em>` : ''}</div></li>`;
 }

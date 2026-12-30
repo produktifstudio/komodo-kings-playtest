@@ -184,7 +184,7 @@ const did = (R, k) => { R.c9 = R.l9 === k ? R.c9 + 1 : 1; R.l9 = k; (R.seq ||= [
 function swing(b, R, a) { const was = R.sw, l = ['punch', 'hook', 'back'].filter(m => m !== was); a.m = a.n < 2 && was !== 'hammer' && rnd() < .45 ? 'hammer' : l[rnd(l.length) | 0]; a.r = a.m === 'back' && a.c ? a.r : a.c ? 1 - a.r : rnd() < .5 ? 1 : 0; a.c = (a.c || 0) + 1; a.t = 0; a.h = 0; a.tr = a.x9 = null; R.sw = a.m; did(R, a.m); }
 /* the way the fist goes through the air stays for a moment */
 function arc(b, a, M) { if (a.t < M.hit - .13 || a.t > M.hit + .13) return; const T9 = a.tr ||= {}, k = 1 + 1.2 * (G.E.fx.night || 0); for (const n of a.m === 'hammer' ? ['haL', 'haR'] : [a.r ? 'haR' : 'haL']) { const l = T9[n] ||= fx.ribbon([], [1.0 * k, .40 * k, .12 * k], .085 * b.size, .40, { k: .75, head: 1 }); if (l.pts.length < 24) l.pts.push(b.body.b[n].getWorldPosition(V())); } }
-export function leap(b, o = {}) { did(b.rg, 'leap'); const a = act(b, 'leap', { up: b.rg.mad ? .92 : UPT, f: 0, ...o }); b.state = o.to || o.first ? 'graze' : 'aim'; b.rg.since = b.rg.near = 0; A.raung.growl(a.up, far9(b) * .9); return a; }
+export function leap(b, o = {}) { did(b.rg, 'leap'); const a = act(b, 'leap', { up: b.rg.mad ? .92 : UPT, f: 0, ...o }); b.state = o.to || o.first ? 'graze' : 'aim'; b.rg.since = b.rg.near = 0; A.raung.growl(a.up, far9(b) * .9); if (!o.first) A.raung.draw(a.up); return a; }
 /* his fists break the ground open: a row of rock towards you with two shorter ones on each side, like a hand, all inside the red ring. In his rage it is lava */
 function burst(b, R, a) {
   const w = Math.atan2(me.pos.x - a.x, me.pos.z - a.z), y = b.yaw + clamp(turn(b.yaw, w), -1.2, 1.2), heat = R.mad ? 1 : .55, h = R.mad ? 1.8 : 1.65; RI.row(a.x, a.z, y, 2.4, 4, { h, gap: .035, heat, hold: .6 });
@@ -310,8 +310,9 @@ function leave9(dt) { // puts the wreck where you will walk past
 }
 /* when: never before the third day and form 3, once a day at most, about one day in three, and the third such day for certain. Returns 1 when other hunters should wait */
 export const here = () => G.beasts.some(b => b.role === 'mutant' && !b.dead && b.state !== 'gone');
+export const sees = () => G.beasts.some(b => b.role === 'mutant' && !b.dead && b.state !== 'gone' && b.rg?.s === 'see'); // then the music of the giants plays
 export function plan(dt, busy) {
-  if (me.lab || me.won) return 0; const P = me.raung ||= { day: 0, n: 0, on: 0, s: 0 }, L = TUNE.day + TUNE.night, p = me.clock % L, he = here(); if (he) return 1; if (me.form < 3) return 0;
+  if (me.lab || me.won) return 0; const P = me.raung ||= { day: 0, n: 0, on: 0, s: 0 }, L = TUNE.day + TUNE.night, p = me.clock % L, he = here(); if (he) return 1; if (me.form < (me.world > 1 ? 3 : 4)) return 0;
   if (P.day !== me.day) { P.day = me.day; if (P.on && P.on < me.day) P.on = me.day; else if (!P.on && me.day >= 2 && (rnd() < .35 || ++P.n > 2)) { P.on = me.day + 1; P.s = 0; P.n = 0; } if (sign && sign.day < me.day - 1) unsign(); }
   if (P.on === me.day + 1) { // tomorrow
     if (P.s === 0 && !busy && p > 8 && p < TUNE.day && (P.w = (P.w || 0) - dt) < 0) { P.w = 3; if (leave9(dt)) P.s = 1; } if (P.s < 3 && p > TUNE.day + 22 && !busy) { P.s = 3; A.raung.roar(.16); G.banner('A mutant hunter has your scent', 'He will find you tomorrow'); scareFar(); }

@@ -1,20 +1,21 @@
 // Every number and every rule that shapes the game, in one place.
 export const TUNE = {
   walk: 3.0, sneak: 1.55, run: 7.2, lunge: 12.5, drain: 12, regain: 36, rest: .85, bite: 6, bite3: 11, whip: 14, dash: 20, shot: 8, tired: 38, hunger: .46, starve: .05, maxMut: 6, maxFuse: 3, hunt: 74, alpha: .09, mutant: .24, comboTime: 15, comboMin: 8, comboHit: 5, frenzyTime: 8, scentTime: 7, scentWait: 5, statMax: 25, maxLv: 20,
-  day: 150, night: 65, kit: 75, podEvery: 290, // the second easy egg, and the time between two guarded ones
-  levels: [35, 55, 90, 280, 480, 720, 1010, 1200, 1450, 1750, 2050, 2400, 2800, 3200, 3700, 4200, 4600, 5300, 6000, 6800, 7700, 8800],
+  day: 150, night: 65, podEvery: 420, // the time between two guarded eggs
+  pace: [44, 74, 90, 96, 96, 78], // so many seconds a level takes at least, for each form. Who is faster than that gets less and less for every meal (brake in play.js)
+  levels: [32, 50, 84, 280, 480, 720, 1010, 1200, 1450, 1750, 2050, 2400, 2800, 3200, 3700, 4200, 4600, 5300, 6000, 6800, 7700, 8800],
 };
 // How often something wants to hurt you, for each body from 0 to 5. All of it in one place
 export const PACE = {
   sky: [[100, 140], [85, 115], [75, 105], [65, 95], [60, 90], [60, 90]], // seconds between two attacks from the air, all birds together
-  crowd: [[50, 70], [60, 80], [65, 85], [70, 90], [75, 95], [75, 95]], worth: .16, // seconds between two crowds of weak animals, and the part of a level all of them together are worth
+  crowd: [[50, 70], [60, 80], [65, 85], [70, 90], [75, 95], [75, 95]], worth: [.17, .15, .12, .12, .12, .12], // seconds between two crowds of weak animals, and the part of a level all of them together are worth
   first: 60, hunt: 112, dot: 9, // the first group of hunters after you grew, seconds between two groups, less for each dot under the map
   dots: [0, 0, 2, 4, 5, 5], floor: [0, 0, 0, 1, 1, 2], // the most and the fewest dots for a body of this size
   truce: 150, camp: 150, lead: 9, // the peace after a top group fell, how long a camp waits for you, and the seconds from the word to the first of them on the island
   guest: 200, // how long the island has no strong visitor (the rival, the tank) after the last one left
 };
-// The level a life should have on each island: when it arrives, after the first, second and third King, and after the giant. An evolution comes at 23, 29, 35, 41 and 47: the fifth on the first island, the sixth on the way to the second, the ninth with the second giant
-export const STORY = [[20, 22, 24, 26, 28], [30, 35, 39, 43, 47], [49, 51, 54, 57, 59]];
+// The level a life should have on each island: when it arrives (on the first one: when the Kings begin), after the first, second and third King, and after the giant. An evolution comes at 23, 29, 35, 41 and 47: the fifth with the first giant, the sixth after the first King of the second island, the eighth with the second giant
+export const STORY = [[10, 15, 18, 21, 23], [25, 29, 33, 37, 41], [43, 46, 49, 53, 56]];
 // The forms you evolve through. at: the level you evolve at
 export const FORMS = [
   { name: 'Hatchling', at: 1, size: .42, hp: 48, bite: 7, eats: 'rats, chicks and jungle fowl' },
@@ -40,7 +41,7 @@ export const KINDS = {
   eagle: { name: 'Sea eagle', t: 3, hp: 75, xp: 85, food: 24, walk: 0, run: 0, wind: 9, hear: 0, r: .35, dmg: 15, hunts: 1, sky: 1, size: 1.15, n: [1, 1, 2, 2, 0, 0] },
   ptero: { name: 'Pterodactyl', t: 4, hp: 175, xp: 260, food: 60, walk: 0, run: 0, wind: 9, hear: 0, r: .7, dmg: 40, hunts: 1, sky: 1, big: 1, size: 2.7, n: [0, 0, 0, 1, 2, 3] },
   rival: { name: 'Adult komodo', t: 3, hp: 270, xp: 150, food: 46, walk: 1.3, run: 6.3, wind: 9, hear: 15, r: .5, dmg: 24, body: 'komodo', hunts: 1, n: [1, 1, 2, 3, 3, 3] },
-  buffalo: { name: 'Water buffalo', t: 4, hp: 3500, xp: 380, food: 85, walk: .6, run: 7.9, wind: 9, hear: 11, r: .9, stride: 1.25, latch: 1, dmg: 50, brave: 1, kick: 1, stomp: 1, herd: 9, gz: [1.15, .45], n: [0, 1, 2, 3, 5, 6] },
+  buffalo: { name: 'Water buffalo', t: 4, hp: 3500, xp: 380, food: 85, walk: .6, run: 7.9, wind: 9, hear: 11, r: .9, stride: 1.25, latch: 1, dmg: 50, brave: 1, kick: 1, stomp: 1, herd: 9, gz: [1.15, .45], n: [0, 0, 1, 3, 5, 6] },
   bull: { name: 'Fighting bull', t: 3, isl: 2, hp: 3300, xp: 280, food: 74, walk: .8, run: 8.7, wind: 9, hear: 14, r: .8, stride: 1.15, latch: 1, dmg: 46, brave: 1, kick: 1, stomp: 1, herd: 9, gz: [1.15, .45], n: [0, 0, 2, 3, 4, 4] },
   tiger: { name: 'Tiger', t: 3, isl: 2, hp: 1500, xp: 260, food: 58, walk: 1.5, run: 8.8, wind: 9, hear: 18, r: .42, stride: 1.0, size: 1.32, dmg: 38, hunts: 1, cat: 1, gz: [1.0, .3], n: [0, 0, 1, 2, 2, 3] },
   lioness: { name: 'Lioness', t: 3, isl: 3, hp: 1000, xp: 190, food: 50, walk: 1.4, run: 8.9, wind: 9, hear: 17, r: .42, stride: 1.0, size: 1.22, dmg: 30, hunts: 1, cat: 1, pride: 1, herd: 14, gz: [1.0, .3], n: [0, 0, 2, 3, 3, 4] },

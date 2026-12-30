@@ -28,17 +28,28 @@ export const TWIST = {
   night: ['Long nights', 'Bigger packs in the dark, and raptors with them', 'Double the power eggs', 't_night', 'void', [7], { eggs: .5 }],
   wanted: ['Wanted', 'Hunters come sooner and bring one more man', 'Some carry a relic, all carry Amber', 't_wanted', 'frost', [4], { manrelic: .2 }],
   old: ['Old blood', 'Twice as many herd leaders', 'They carry relics twice as often', 't_old', 'venom', [3], { alpharelic: .5 }],
-  swift: ['Quick feet', 'Hunting animals are 15% faster', '35% more XP', 't_swift', 'spirit', [8], { xp: 1.35 }] };
+  swift: ['Quick feet', 'Hunting animals are 15% faster', '35% more XP', 't_swift', 'spirit', [8], { xp: 1.35 }],
+  /* the last word is what you hatch with. These five are only for the first island of a life, see again.js */
+  hearts: ['Two hearts', 'Meals are 30% less filling', 'Come back from death once', 'c_life', 'spirit', [], { food: .7 }, 'life'],
+  big: ['Big egg', 'You grow 15% slower', 'You hatch two levels older', 'n_start', 'venom', [], { xp: .85 }, 'old'],
+  dark: ['Cursed shell', 'You hatch with a curse', 'You also hatch with a relic', 'f_curse', 'ember', [], {}, 'curse'],
+  thin: ['Thin shell', '25% less health', 'Bites and powers hit 25% harder', 'shell', 'beast', [], { hp: .75, bite: 1.25, pow: 1.25 }],
+  yolk: ['Double yolk', 'Power eggs are 40% rarer', 'One more card in every egg', 'c_yolk', 'spirit', [], { eggs: 1.4 }, 'yolk'] };
+const LATER = ['sharp', 'night', 'wanted'], OWN = ['hearts', 'big', 'dark', 'thin', 'yolk'];
+/* the rules an island further out can have, and the ones a hatchling can live with */
+export const isles = () => Object.keys(TWIST).filter(k => !OWN.includes(k)), births = () => Object.keys(TWIST).filter(k => !LATER.includes(k));
+/* what a rule puts into your egg */
+export function gift(x) { const g = rule()?.[7]; if (g === 'life' || g === 'yolk') (me.crown ||= {})[g] = 1; else if (g === 'old') { x.older(); x.older(); } else if (g === 'curse') { x.curse(); RL.gift(RL.roll([], .5)); } }
 let G, me, X, wait = 0; export const init = (g, x) => { G = g; me = g.me; X = x; };
 export const fresh = () => ({ crown: {}, twist: '', prize9: null, slay9: 0, rose9: 0 });
 export const n = k => me?.crown?.[k] || 0, rule = () => TWIST[me?.twist] || null;
 /* a number of this island, or what it is without a rule */
 export const K = (k, d = 1) => rule()?.[6][k] ?? d, dg = i => !!rule()?.[5].includes(i);
 /* what the prizes add to your numbers */
-export const bite = () => 1 + .20 * n('jaw'), pow = () => 1 + .20 * n('rage'), hp = () => 1 + .25 * n('blood'), run = () => 1 + .08 * n('wind'), xp = () => (1 + .25 * n('grow')) * K('xp');
+export const bite = () => (1 + .20 * n('jaw')) * K('bite'), pow = () => (1 + .20 * n('rage')) * K('pow'), hp = () => (1 + .25 * n('blood')) * K('hp'), run = () => 1 + .08 * n('wind'), xp = () => (1 + .25 * n('grow')) * K('xp');
 const some = (l, k) => { const o = []; l = [...l]; while (o.length < k && l.length) o.push(l.splice(rnd(l.length) | 0, 1)[0]); return o; };
 /* two islands never have the same rule, and never the one you come from */
-export const rules = (k = 2) => some(Object.keys(TWIST).filter(q => q !== me.twist), k);
+export const rules = (k = 2) => some(isles().filter(q => q !== me.twist), k);
 export const medal = (art, el, r = 0) => `<s class="rl9 r${r}" style="--f:${FAM[el].css}">${RL.svg(art)}</s>`;
 
 /* ---------- the prize on the win screen. done: it is taken, the islands may be shown ---------- */

@@ -31,6 +31,7 @@ export default async function warm(E, fx, say, shown, may) { // say(k): how far 
     // one of each kind of skin: komodo, striped tiger, four legs, bird, ape. Whole and eaten are different shaders
     await next(); for (const kind of ['komodo', 'tiger', 'boar', 'chicken', 'ape', 'chick', 'man', 'trex']) { body(kind); await next(); body(kind, true); await next(); } for (const k of ['lion', 'lioness', 'dog', 'deer', 'hind', 'fawn', 'cow', 'bull', 'buffalo', 'piglet', 'rat', 'eagle', 'ptero']) { body(k, true); await next(); } // the hair of every kind grows here, and its skeleton is put together, or the first bite of a kind stops the picture
     for (const [a, b] of [['storm', 'ember'], ['venom', 'void'], ['beast', 'spirit'], ['frost', 'spirit']]) { dress(body('komodo'), { [a]: 3, [b]: 3 }); await next(); }
+    for (const q of [{ storm: 3, venom: 3 }, { ember: 3, beast: 3 }, { venom: 3, void: 3 }]) { const b = body('komodo'); dress(b, q); shape(b, 'hydra', 1, 3); await next(); } /* what grows on the neck of the Hydra is drawn once for all its necks: programs of their own */
     for (const id of [...Object.keys(PATHS), 'naga', 'colossus']) { shape(body('komodo'), id, 1, id === 'hydra' ? 3 : 1); await next(); }
     prep(bodies[0].j9); for (const k in KIN) { soles(KIN[k]); girth(KIN[k]); spots({ j9: KIN[k] }, KIN[k].geo); skin(KIN[k]); await next(); } // measured once, so that no first animal of its kind stops a frame
     // every part an evolution can grow, once

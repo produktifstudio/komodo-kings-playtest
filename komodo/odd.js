@@ -10,14 +10,19 @@ const dist = b => Math.hypot(b.x - me.pos.x, b.z - me.pos.z), { sin, cos, max, m
 const bomb = () => G.danger9(2) && Math.random() < .25;
 export const ODDS = .13, LUCK = { split: .30, swell: .28, feast: .20, egg: .12, jackpot: .10 };
 const roll = () => { let r = Math.random(); for (const k in LUCK) if ((r -= LUCK[k]) < 0) return k; return 'feast'; };
+/* chance has a floor. The first surprise of a life falls in minute 5 at the latest and is a good one, and after four minutes without any the next kill of some size is sure */
+const owed = () => me.odd9 === undefined ? me.t > 265 : me.t - me.odd9 > 240;
 export function killed(b, want) {
-  if (!want && (me.lab || X.demo() || b.K.gulp && me.form > 0 || b.K.boss || b.kind === 'king' || b.K.nat || b.champ || b.odd9 || b.K.car || b.few9 || !(want = bomb() ? 'swell' : want) && (G.time() - lastK < 14 || Math.random() > ODDS))) return; const k = want || roll(), { x, z } = b, can = b.K.dmg && !b.K.man && !b.K.sky && !b.K.mech; lastK = G.time();
+  if (!want && (me.lab || X.demo() || b.K.gulp && me.form > 0 || b.K.boss || b.kind === 'king' || b.K.nat || b.champ || b.odd9 || b.K.car || b.few9 || !(want = bomb() ? 'swell' : want) && (G.time() - lastK < 14 || !owed() && Math.random() > ODDS))) return; const k = want || (me.odd9 === undefined || owed() && Math.random() < .5 ? LO.due() && Math.random() < .5 ? 'egg' : 'jackpot' : roll()), { x, z } = b, can = b.K.dmg && !b.K.man && !b.K.sky && !b.K.mech; lastK = G.time(); if (k !== 'swell' || !want) me.odd9 = me.t;
   if (b.K.gulp && k !== 'jackpot' && k !== 'egg') { G.heal(me.max * .3); G.rage(25); G.say(b, 'RICH MEAT', '#bfe27a', 32, 1.2); fx.ring(x, z, 1.6, [.6, 1, .4], .5); return 'feast'; }
   if (k === 'split' && can && !X.block()) { G.later(.55, () => { if (!G.playing()) return; b.meat = min(b.meat, .25); G.say(b, 'IT SPLITS', '#d9b3ff', 34, 2); fx.burst(x, height(x, z) + .7, z, FAM.void.c, 50, { v: 4, up: 4, size: .3 }); A.tear?.(.8); for (const s of [1, -1]) { const w = b.yaw + s * 1.57, o = CH.foe(b.kind, x + sin(w) * 1.1, z + cos(w) * 1.1, 2.2 + .3 * me.form, { size: (b.K.size || 1) * .62, mut: b.mut }); o.odd9 = 1; o.horde9 = 1; o.kept9 = 1; o.yaw = w; o.soft = (o.soft || 1) * .6; o.lvMul *= .7; } }); return k; }
   if (k === 'swell') { const r = 3.2 + .5 * b.K.r + .2 * me.form, c = FAM[b.el9 || b.mut]?.c || FAM.ember.c; G.say(b, 'IT SWELLS', '#ffb45e', 34, 2); fx.ring(x, z, r, [1, .2, .05], 1.35, { hold: 1, real: 1 }); A.charge(); b.meat = min(b.meat, .4); G.later(1.35, () => { fx.boom(x, z, r, c); fx.burst(x, height(x, z) + .8, z, c, 70, { v: 8, up: 6, g: 9, size: .3 }); BE.dome(x, z, r * .7, { c1: c, c2: BE.PALE, cracks: 5, cool: 3, stones: 9 }); A.boom(.8); G.shake(.8); G.explode(x, z, r + .6, G.might() * 2.2, b.el9 && b.el9 !== 'beast' ? b.el9 : 'ember', { idle: 1 }); if (G.playing() && Math.hypot(me.pos.x - x, me.pos.z - z) < r && !(me.inv > 0) && !me.leap) G.damage(me.max * .13, { K: { name: 'a swollen body' }, x, z, title: 'a swollen body', yaw: 0 }, 9); }); return k; }
+  /* good luck shows before it falls: the body burns gold and three notes climb */ if (k === 'egg' || k === 'jackpot') { for (let i = 0; i < 3; i++) G.later(.2 * i, () => { A.gong([[0], [4], [7]][i], .24); fx.flash(x, height(x, z) + .5, z, [1, .75, .2], 14 + 16 * i, .28); fx.ring(x, z, 1.1 + .7 * i, [1, .78, .25], .35); }); G.later(.62, () => lucky(k, b, x, z)); return k; }
+  G.heal(me.max * .22); G.rage(18); G.say(b, 'RICH MEAT', '#bfe27a', 32, 2); fx.ring(x, z, 3, [.6, 1, .4], .5); return 'feast';
+}
+function lucky(k, b, x, z) {
   if (k === 'egg') { LO.fall(x, z, max(1, X.rarity()), 'luck'); G.say(b, 'LUCKY', '#ffd66b', 32, 2); return k; }
   if (k === 'jackpot') { G.banner('Jackpot', 'Pick it all up'); A.gong([0, 4, 7, 12, 16], .22); for (let i = 0; i < 5; i++) G.later(.08 * i, () => RL.spill(x + rnd(-1.6, 1.6), z + rnd(-1.6, 1.6))); fx.burst(x, height(x, z) + .6, z, [1, .75, .2], 60, { v: 5, up: 6, g: 8, size: .3 }); G.rage(30); return k; }
-  G.heal(me.max * .22); G.rage(18); G.say(b, 'RICH MEAT', '#bfe27a', 32, 2); fx.ring(x, z, 3, [.6, 1, .4], .5); return 'feast';
 }
 /* ---- by itself ---- */
 export function star(sure, at) {

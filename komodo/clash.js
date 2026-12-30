@@ -52,7 +52,7 @@ function state(b, p) { const l = b.hp / b.max, n = l < .34 ? 2 : l < .67 ? 1 : 0
 /* a cover flies off at (x, y, z), pushed that way */
 export function burst(x, y, z, dx, dz, k = 1) { jet(x, y, z, dx, .7, dz, 46 * k, 11, .6, { size: .019, life: 1.0 }); SH.pop(SH.STAR, x, y, z, .95 * k, HOT, .12); fx.flash(x + dx, y + .4, z + dz, [1, .55, .2], 24 * k, .26); EM.burst(x, y, z, 50 * k * few, { v: 3.2, up: 3.4, r: .3, life: 1.1, hard: .2 }); for (let i = 0; i < 5; i++) DS.put(x + rnd(-.2, .2), y, z + rnd(-.2, .2), dx * rnd(1, 2.4), rnd(.6, 1.8), dz * rnd(1, 2.4), [.10, .095, .09], rnd(.7, 1.2), rnd(.9, 1.5), DS.SMOKE, -999, 1.6, .5); A.boom(.35 * k); }
 /* black smoke, one cloud after the other */
-export function smoke(p, k, dt, S = 1) { if (rnd() < dt * 11 * k * (.4 + .6 * few)) DS.put(p.x, p.y, p.z, rnd(-.25, .25), rnd(1.1, 1.9), rnd(-.25, .25), [.075, .07, .066], rnd(.55, .95) * (.6 + .5 * k) * S, rnd(1.4, 2.4), DS.SMOKE, -999, .8, .9); }
+export function smoke(p, k, dt, S = 1, L = 1) { if (rnd() < dt * 11 * k * (.4 + .6 * few)) DS.put(p.x, p.y, p.z, rnd(-.25, .25) * L, rnd(1.1, 1.9) * L, rnd(-.25, .25) * L, [.075, .07, .066], rnd(.55, .95) * (.6 + .5 * k) * S, rnd(1.4, 2.4) * L, DS.SMOKE, -999, .8, .9); }
 /* teeth against a bucket that comes down: the loudest hit there is */
 export function clash(p, yaw, S = 1) {
   const f = sin(yaw), g = cos(yaw); for (const s of [1, -1]) jet(p.x, p.y, p.z, g * s, .30, -f * s, 58, 15, .28, { size: .021, life: 1.0 }); jet(p.x, p.y, p.z, -f * .4, 1, -g * .4, 40, 10, .7, { life: .9 }); SH.pop(SH.STAR, p.x, p.y, p.z, 1.5 * S, [1, .86, .58], .13); SH.pop(SH.WAVE, p.x, p.y, p.z, 1.7 * S, [1, .70, .36], .26); fx.flash(p.x, p.y + .3, p.z, [1, .66, .30], 60, .28);

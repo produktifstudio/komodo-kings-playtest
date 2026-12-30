@@ -86,7 +86,7 @@ body:has(#end:not([hidden])) #fx{opacity:0;transition:opacity .5s}
 
 /* ---- the fork in the road, the ban, one more night, unlocks ---- */
 #cards .fork .rl9{width:84px;height:84px}#cards .fork .pay9{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding-top:12px;border-top:1px solid #ffffff24;color:#f6f1e7d9;font-weight:400;font-size:13.5px;line-height:1.3}#cards .fork .pay9 .rl9{flex:none;width:42px;height:42px;margin:0}#cards .fork .pay9 .rl9 svg{width:26px;height:26px}#cards .fork .pay9 b{display:block;font:700 18px/1.1 var(--disp);color:var(--gold)}#cards .fork .pay9 span{color:inherit;display:block}
-#pick.ban9 #cards button{box-shadow:inset 0 0 0 2px #ff6a4a66}#pick.ban9 #cards button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 3px #ff6a4a,0 22px 50px #0009}#pick.ban9 #reroll,#pick.ban9 #det{visibility:hidden}#pick.ban9 #banb{background:#f6f1e7;color:#15120e;font-weight:700}#cards .fresh9{animation:rise .45s var(--ease) both}
+#pick.ban9 #cards button{box-shadow:inset 0 0 0 2px #ff6a4a66}#pick.ban9 #cards button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 3px #ff6a4a,0 22px 50px #0009}#pick.ban9 #reroll,#pick.ban9 #det{visibility:hidden}#cards .fresh9{animation:rise .45s var(--ease) both}
 .won #endb #stay{grid-column:1/-1;justify-self:stretch;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 18px;align-items:center;padding:15px 22px 14px 18px;border-radius:8px;text-align:left;color:var(--ink);font:500 15px/1.35 var(--text);background:linear-gradient(90deg,#3a0f12,#1a0d0d 70%);box-shadow:inset 0 0 0 1px #ff6a4a59;transition:box-shadow .2s,transform .25s var(--ease)}.won #endb #stay[hidden]{display:none}
 #stay:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2.5px #ff7a52!important;transform:translateY(-3px);outline:0}#stay>.rl9{grid-row:1/4;width:62px;height:62px;background:none!important;box-shadow:none!important}#stay>.rl9 svg{width:60px;height:60px}#stay b{display:block;font:700 27px/1.05 var(--disp)}#stay em{font-style:normal;color:var(--soft)}
 #stay p{max-width:none;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:600;font-size:14.5px;color:var(--ink)}#stay p span{display:inline-flex;align-items:center;gap:7px}#stay p .rl9{width:30px;height:30px;margin:0}#stay p .rl9 svg{width:19px;height:19px}#stay .pot{grid-column:2/-1;color:var(--gold)}#stay .pot u{text-decoration:none;color:var(--soft);font-weight:500}#stay small{grid-column:2/-1;font:500 13px/1.3 var(--text);color:#ff9a7a}
@@ -111,9 +111,63 @@ body:has(#end:not([hidden])) #fx{opacity:0;transition:opacity .5s}
 #cards .cost9 b{margin:0;font:700 24px/1 var(--disp);color:#ffe0ad}#cards .cost9 svg{width:24px;height:24px}
 #cards .cost9.no{background:#ffffff0a;border-top-color:#ffffff14}#cards .cost9.no b{color:#ff8f7c}#cards .cost9.no svg{filter:grayscale(.7)}
 #cards .cost9.sold{color:#b7e07c;background:#8fd14f14;border-top-color:#8fd14f33;padding:16px 0 17px}
-#cards .gone9{opacity:.55;pointer-events:none}#cards .poor .rl9,#cards .poor .on9{opacity:.6}
+#cards .sold9{opacity:.55;pointer-events:none}#cards .poor .rl9,#cards .poor .on9{opacity:.6}
 #cards .on9{position:relative;display:block}#cards .shop9 .on9>s:last-child{background-size:600% 700%!important;position:absolute;right:-16px;bottom:-2px;width:44px;height:44px;margin:0;border-radius:10px;box-shadow:0 0 0 2px var(--f),0 0 0 5px #1b1712}
 #cards .shake9{animation:shk9 .32s}@keyframes shk9{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #reroll.no9{opacity:.4}
 #powers .md9{position:absolute;left:3px;top:3px;z-index:3;width:18px;height:18px;border-radius:5px;background:#120e0ae6;box-shadow:0 0 0 1px #6fc3ff}#powers .md9.st{box-shadow:0 0 0 1px #ffc65a}#powers .md9 svg{display:block;width:100%;height:100%;padding:2px;fill:#fff3dc}#powers .pas .md9{width:14px;height:14px;left:2px;top:2px}
 @media(max-height:560px){#cards .shop9{padding-bottom:44px}#cards .cost9{padding:7px 0 8px}#cards .cost9 b{font-size:19px}#cards .cost9 svg{width:18px;height:18px}#cards .cost9.sold{padding:10px 0}#cards .mt{font-size:11.5px;gap:6px}#cards .mt svg{width:18px;height:18px}#cards .mt b{font-size:14px}#cards .shop9 .on9>s:last-child{width:28px;height:28px;right:-10px}#amb{padding:2px 9px 2px 4px}#amb s{width:18px;height:18px}#amb b{font-size:16px}}
+
+/* the buttons under the cards: a drawing, a word, the key on its own cap. The cards are the choice, so these stay quiet */
+#under button{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 14px 0 16px;border-radius:10px;background:#1a1612e6;color:#d9d0c0;font:600 16px/1 var(--text);box-shadow:inset 0 0 0 1.5px #f6f1e726,0 8px 24px #0008;transition:background .14s,color .14s,box-shadow .14s}
+#under button[hidden]{display:none}#under svg,#pickx svg,.out9 svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#under em{font-style:normal;color:#ffc65a;margin-left:5px}#under kbd{margin-left:2px;min-width:23px;height:23px;background:#f6f1e71f;color:#d9d0c0;box-shadow:inset 0 -2px 0 #0006}
+#under button:is(:hover,:focus-visible){background:#2b251d;color:#fff;box-shadow:inset 0 0 0 1.5px #ffc65a,0 8px 24px #0008;outline:0}
+.ask9 #reroll,#pick.ban9 #banb{color:#fff;background:#332c22;box-shadow:inset 0 0 0 1.5px #f6f1e770,0 8px 24px #0008}.shop8 #banb{color:#fff}
+#pickx{position:fixed;z-index:4;top:calc(18px + env(safe-area-inset-top,0px));right:calc(18px + var(--sr,0px));margin:0;display:flex;align-items:center;gap:9px;min-height:48px;min-width:48px;padding:0 13px;justify-content:center;border-radius:24px;background:#1a1612e6;color:#d9d0c0;box-shadow:inset 0 0 0 1.5px #f6f1e733}#pickx[hidden]{display:none}#pickx span{display:none}#pickx kbd{background:#f6f1e71f;color:#d9d0c0}#pickx:is(:hover,:focus-visible){background:#2b251d;color:#fff;box-shadow:inset 0 0 0 1.5px #ffc65a;outline:0}
+/* a swap: what comes in stands on top, what may leave lies below it */
+.in9{display:inline-flex;align-items:center;gap:16px;text-align:left;margin-top:10px;padding:10px 24px 10px 10px;border-radius:16px;background:#1a1612cc;box-shadow:inset 0 0 0 1.5px var(--r),0 0 34px -10px var(--r);color:var(--ink)}.in9 s{width:72px;height:72px;border-radius:12px;box-shadow:0 0 0 2px var(--r)}.in9>span{display:grid;gap:3px}.in9 u{text-decoration:none;font:600 13px/1 var(--text);color:var(--r)}.in9 b{font:700 27px/1.05 var(--disp)}.in9 small{font:500 14px/1.2 var(--text);color:var(--dim)}
+#cards .evo .out9{display:flex;align-items:center;justify-content:center;gap:8px;margin:auto -12px -14px;width:calc(100% + 24px);max-width:none;box-sizing:border-box;padding:13px 0;border:0;border-top:1px solid #ff6a4a40;border-radius:0 0 14px 14px;background:#ff6a4a14;color:#ffab95;font:700 15px/1 var(--text)}#cards .evo:is(:hover,:focus-visible) .out9{background:#ff6a4a;color:#1c0d08}
+#cards .weak9{margin-top:auto;padding:5px 10px;border-radius:6px;background:#ffc65a24;color:#ffc65a;font:700 13px/1 var(--text)}#cards .weak9+.out9{margin-top:10px}
+@media(max-height:560px){#pick:is(.ask9,.ban9) #pickx,#pick.ask9 #det{display:none!important}#pick:is(.ask9,.ban9) #under{right:calc(12px + var(--sr))!important}#pick:has(#mine9) :is(#pickh,#pickp){text-align:left;width:calc(100vw - 60px);max-width:none;box-sizing:border-box}#pickx{top:8px;min-height:40px;min-width:44px;padding:0 10px}#pick.ask9 #under{position:static;margin-top:9px}#pick:has(#pickx:not([hidden])):not(.ask9,.ban9) #under{right:calc(66px + var(--sr))!important}.in9{margin-top:4px;padding:5px 16px 5px 5px;gap:10px}.in9 s{width:40px;height:40px}.in9 b{font-size:19px}.in9 small,.in9 u{font-size:12px}#under button,#pick.ask9 #under button{min-height:38px;padding:0 13px;gap:7px;font-size:14px}#under svg{width:16px;height:16px}#cards .evo .out9{padding:9px 0;margin-bottom:-7px;font-size:13.5px}}
+
+/* how far this life came */
+#way9{margin:30px 0 0;padding:0 14px 0 0}
+#way9[hidden]{display:none}
+#way9 .bar{position:relative;height:5px;border-radius:3px;background:#ffffff24;margin:14px 0 34px}
+#way9 .bar>i{position:absolute;inset:0;border-radius:3px;background:linear-gradient(90deg,#a8651c,var(--gold));transform-origin:0 50%;transform:scaleX(var(--w));animation:way9 1.1s .35s var(--ease) both}
+@keyframes way9{from{transform:scaleX(0)}}
+#way9 s{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;rotate:45deg;background:#2a211a;border:1.5px solid #ffffff59;text-decoration:none}
+#way9 s.on{background:var(--gold);border-color:#ffe2a4}
+#way9 s.k,#way9 s.g{width:15px;height:15px;margin:-7.5px 0 0 -7.5px}
+#way9 s em{position:absolute;left:50%;top:50%;rotate:-45deg;translate:-50% 0;transform:translateY(13px);white-space:nowrap;font:600 12.5px/1 var(--text);color:var(--soft)}
+#way9 s.on em{color:var(--ink)}
+#way9 u{position:absolute;top:50%;text-decoration:none}
+#way9 u.best{width:2px;height:21px;margin:-10.5px 0 0 -1px;background:#fff}
+#way9 u.here{width:3px;height:27px;margin:-13.5px 0 0 -1.5px;border-radius:2px;background:#ff5a3c;box-shadow:0 0 14px #ff3a1c}
+#way9 p{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin:0}
+#way9 p b{font:700 24px/1.1 var(--disp);color:var(--ink)}
+#way9 p span{font-size:14px;color:var(--soft)}
+#end:not(.won) #nx li:nth-child(n+2):not(.won){display:none}
+#end:not(.won) #endb{margin-right:-34%;gap:10px 24px}
+#way9 .bar{height:7px}
+@media (max-height:760px){#way9{margin-top:22px}}
+@media (max-height:480px){#way9{margin-top:8px}#way9 .bar{height:5px;margin:10px 0 25px}#way9 s em{font-size:11px;transform:translateY(10px)}#way9 p b{font-size:18px}#way9 p span{font-size:12px}#end:not(.won) #nx:not(:has(li.won)),#end:not(.won) #nx li:not(.won){display:none}#end:not(.won) #endb{margin-right:-20%;gap:6px 18px}}
+/* the two lives on offer when one is over */
+#two{margin:20px -22% 0 0}#two[hidden]{display:none}#two h3{margin:0 0 10px;font:600 15px/1 var(--text);color:var(--gold)}
+#two:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}#two h3{grid-column:1/-1}
+#two .isle{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:232px;margin:0;padding:16px 18px 15px;overflow:hidden;border-radius:8px;text-align:left;color:var(--ink);background:#15110d;box-shadow:0 12px 34px #0008;isolation:isolate;transition:transform .3s var(--ease)}
+#two .isle:is(:hover,:focus-visible){transform:translateY(-4px);outline:0}
+#two .isle>b{font-size:31px}#two .isle small{margin:0 0 3px;font:600 13.5px/1.2 var(--text);color:#f6f1e7d6}
+#two .isle .tw{margin-top:10px;padding-top:11px;min-height:74px;align-items:start}
+#two .isle .tw span{font-size:13.5px;line-height:1.3}#two .isle .tw em{font-size:17px}
+#two~#endb{margin-top:18px}
+#end:not(.won) #endr #nx{margin-top:26px}#end:not(.won) #endr #nx li{grid-template-columns:56px 1fr;gap:13px}#end:not(.won) #endr #nx .rl9{width:54px;height:54px}#end:not(.won) #endr #nx .rl9 svg{width:32px;height:32px}
+#end:not(.won) #endr #nx li>i{width:56px;aspect-ratio:1;background-size:cover}#end:not(.won) #endr #nx b{font-size:19px}#end:not(.won) #endr #nx .b b{font-size:0}
+/* which body has won on this danger level */
+#dgw{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;font:600 13px/1.2 var(--text);color:var(--soft)}#dgw:empty{display:none}#dgw s{text-decoration:none;color:#f6f1e770}#dgw .on{color:var(--gold)}#dgw .on::before{content:'';display:inline-block;width:7px;height:7px;margin:0 5px 1px 0;border-radius:50%;background:var(--gold)}
+@media(max-height:760px){#two{margin-top:16px}#two .isle{min-height:206px;padding:13px 16px 12px}#two .isle>b{font-size:28px}}
+@media(max-height:480px){#two{margin:8px -26% 0 0;gap:0 10px}#two h3{margin-bottom:6px;font-size:12.5px}#two .isle{min-height:122px;padding:8px 12px}#two .isle>b{font-size:21px}#two .isle small{display:block;font-size:11.5px;margin:0}#two .isle .tw{margin-top:5px;padding-top:6px;min-height:52px}#two .isle .tw span{font-size:11.5px;line-height:1.22}#two .isle .tw em{font-size:14px}#two~#endb{margin-top:8px}}
+@media(max-width:1000px) and (min-height:481px){#two{margin-right:0}}
+/* a new egg on the end screen of a death: its picture is wider than high. On a phone the right column starts at the top, because the second island reaches under it */
+#end:not(.won) #endr #nx li.won{grid-template-columns:84px 1fr}#end:not(.won) #endr #nx li.won>i{width:84px;aspect-ratio:512/352}
+@media(max-height:480px){#end:not(.won):has(#two:not([hidden])) #endr{align-self:start}#end:not(.won):has(#two:not([hidden])) #endr #build{display:none}#end:not(.won) #endr #nx{margin-top:14px;padding-top:12px}#end:not(.won) #endr #nx li.won{grid-template-columns:70px 1fr;gap:10px}#end:not(.won) #endr #nx li.won>i{width:70px}#end:not(.won) #endr #nx b{font-size:16px}}

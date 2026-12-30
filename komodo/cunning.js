@@ -187,7 +187,7 @@ export function flee(b, dt, d) {
 }
 function escape(b) { if (!me.grud9 && b.breed && !b.again9) { me.grud9 = { breed: b.breed, size: +b.size.toFixed(2), mut: b.mut || '', t: Math.round(me.t + rnd(100, 170)) }; G.tip('grudge', 'It got away hurt', 'It will remember you'); } b.drop(); }
 /* for pace.js: may it come now, by its own rules. Where. And there it is */
-export const may = () => !!me.grud9?.breed && !me.lab && me.t > me.grud9.t && !G.beasts.some(b => live(b) && (b.kind === 'king' || b.kind === 'rival' || b.K.boss || b.role === 'mutant' || b.K.car) && dist(b) < 70);
+export const may = () => G.act9() > 1 && !!me.grud9?.breed && !me.lab && me.t > me.grud9.t && !G.beasts.some(b => live(b) && (b.kind === 'king' || b.kind === 'rival' || b.K.boss || b.role === 'mutant' || b.K.car) && dist(b) < 70);
 export function place(r0 = 34, r1 = 52) { from = RO.field(from, me.pos.x, me.pos.z); for (let i = 0; i < 300; i++) { const a = rnd(6.28), r = rnd(r0, r1), x = me.pos.x + sin(a) * r, z = me.pos.z + cos(a) * r; if (wet(x, z) > -.4 || slope(x, z) > .5 || !clear(x, z, 1.2) || hyp(x - H.N.x, z - H.N.z) < 16) continue; const w = RO.reach(from, x, z); if (w !== null && w < r * 1.8) return [x, z]; } return null; }
 export function arrive(x, z, g = me.grud9) {
   const id = g?.breed || 'plain', b = G.make('rival', x, z, { ...opts(id), ...(g?.size ? { size: g.size } : {}), ...(g?.mut ? { mut: g.mut } : {}) }); b.again9 = g?.breed ? g : 1; b.angry = 1; b.max *= 1.15; b.hp = b.max; b.yaw = atan2(me.pos.x - x, me.pos.z - z); const u = b.body.u; if (u.glow2) u.glow2.value.set(1, .10, .04, max(.5, u.glow2.value.w)); if (u.glow) u.glow.value.w ||= .01; me.grud9 = { done: 1 }; A.cry.komodo(1); return b;

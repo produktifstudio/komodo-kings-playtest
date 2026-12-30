@@ -52,12 +52,14 @@ function goals(dt) {
 /* LOOK: whoever stays at a special animal for 10 seconds came to see it, so it may begin a little sooner after the last thing. STAY: how long a calm special animal near you holds hunters, dogs and laws back, counted from when you came */
 export const SPACE = 40; const LOOK = 25, STAY = 75;
 const RANK = { night: 3.5, king: 3, native: 2.7, guest: 2.2, sky: 2.1, law: 2, men: 1, dogs: 0 }, asked = {}, was = {}; let last = -99, near = 0, gone = 99; // last: when the last big thing began. near: how long ago you came to a special animal, gone: how long you have been away from it
-const soon = k => me.t - last < (k === 'native' && near > 10 ? LOOK : SPACE) && me.t >= last, held = () => was.native || near > 0 && near < STAY;
+const soon = k => me.t - last < (k === 'native' && near > 10 ? LOOK : me.world > 1 ? SPACE : SPACE + 15) && me.t >= last, held = () => was.native || near > 0 && near < STAY;
 const long = {}; /* since when somebody waits for his turn */
 export function may(k) {
-  if (!(me.t - (asked[k] ?? -9) < 1)) long[k] = me.t; asked[k] = me.t; if (k !== 'king' && k !== 'night' && (was.king || was.giant || was.raung || was.sky)) return false; if (k !== 'king' && me.t - long[k] < 45 && me.t >= long[k] && PC.fight(30)) return false; if (soon(k) || k === 'native' && X.law() || RANK[k] < 2.5 && held()) return false; for (const j in RANK) if (RANK[j] > RANK[k] && me.t - (asked[j] ?? -9) < .3 && me.t >= asked[j]) return false; last = me.t; if (k === 'native') was.native = true; return true;
+  if (!(me.t - (asked[k] ?? -9) < 1)) long[k] = me.t; asked[k] = me.t; if (me.t < me.still9 && me.t > me.still9 - 30) return false; if (k !== 'king' && k !== 'night' && (was.king || was.giant || was.raung || was.sky)) return false; if (k !== 'king' && me.t - long[k] < 45 && me.t >= long[k] && PC.fight(30)) return false; if (soon(k) || k === 'native' && X.law() || RANK[k] < 2.5 && held()) return false; for (const j in RANK) if (RANK[j] > RANK[k] && me.t - (asked[j] ?? -9) < .3 && me.t >= asked[j]) return false; last = me.t; if (k === 'native') was.native = true; return true;
 }
 export const debug = () => ({ since: me.t - last, near, gone, held: held(), law: X.law(), was: { ...was }, asked: Object.fromEntries(Object.entries(asked).filter(q => me.t - q[1] < .3)) });
+/* the first island opens one thing after the other: 0 only animals, 1 you evolved once, 2 the company is here, 3 you are a hunter yourself (second evolution), 4 the third one. Every later island knows you already */
+export const act = () => me.lab || me.world > 1 ? 4 : me.form < 1 ? 0 : !G.land9() ? 1 : me.form < 2 ? 2 : me.form < 3 ? 3 : 4;
 /* you woke it yourself: the others wait from this moment */
 export const woke = () => { if (!was.native) { last = me.t; was.native = true; } };
 /* Raung only comes when nothing else is going on */

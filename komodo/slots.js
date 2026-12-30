@@ -27,11 +27,11 @@ export const stay = i => `<button class="evo stay9 r3" data-i="${i}" style="--r:
 /* the second step of a swap: your own powers as cards */
 let old = null; export const asking = () => old, stop = () => { old = null; };
 export function ask(c, deck, cards) {
-  old = { c, deck, cards, h: $('pickh').textContent, p: $('pickp').innerHTML, col: $('pickh').style.color }; $('mine9')?.remove(); $('pick').classList.add('ask9'); $('pickh').style.color = ''; $('pickh').textContent = 'Which power leaves?';
-  $('pickp').innerHTML = `<span class="in9" style="--r:${RARE[c.r][1]}">${X.pic(c.id)}<span><b>${MUT[c.id][2]}</b> takes its place and keeps its level</span></span>`; return leave(c.swap).map(m => ({ id: m.id, r: m.r, gone: 1 }));
+  old = { c, deck, cards, h: $('pickh').textContent, p: $('pickp').innerHTML, col: $('pickh').style.color }; $('mine9')?.remove(); $('pick').classList.add('ask9'); $('pickh').style.color = ''; $('pickh').textContent = 'Which one leaves?';
+  $('pickp').innerHTML = `<span class="in9" style="--r:${RARE[c.r][1]}">${X.pic(c.id)}<span><u>Coming in</u><b>${MUT[c.id][2]}</b><small>It keeps the level of the power that leaves</small></span></span>`; return leave(c.swap).map(m => ({ id: m.id, r: m.r, gone: 1 }));
 }
 export function back() { const o = old; old = null; $('pick').classList.remove('ask9'); if (o) { $('pickh').textContent = o.h; $('pickp').innerHTML = o.p; $('pickh').style.color = o.col; } return o; }
-export function card(c, i) { const m = me.mut.find(q => q.id === c.id), [f, , n, t] = MUT[c.id], w = old && weakest(old.c.swap)?.id === c.id; return `<button class="evo gone9 r${m.r}" data-i="${i}" style="--r:${RARE[m.r][1]};--f:${FAM[f].css}"><i>${i + 1}</i>${X.pic(c.id)}<b>${n}</b><u>${RARE[m.r][0]}, level ${m.lv || 1}</u><span>${t}</span><em>${w ? 'Your weakest power' : 'Give this one up'}</em></button>`; }
-export const keep = () => 'Keep my powers' + (In.mode === 'kb' ? ' (R or Space)' : X.key());
+export function card(c, i) { const m = me.mut.find(q => q.id === c.id), [f, , n, t] = MUT[c.id], w = old && weakest(old.c.swap)?.id === c.id; return `<button class="evo gone9 r${m.r}" data-i="${i}" style="--r:${RARE[m.r][1]};--f:${FAM[f].css}"><i>${i + 1}</i>${X.pic(c.id)}<b>${n}</b><u>${RARE[m.r][0]}, level ${m.lv || 1}</u><span>${t}</span>${w ? '<strong class="weak9">Your weakest</strong>' : ''}<em class="out9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-4-4M20 16H7l4 4"/></svg>Swap out</em></button>`; }
+export const keep = () => 'Keep my powers';
 /* once, when the last slot fills */
 export const told = () => { if (full()) setTimeout(() => G.playing() && G.tip('full9', 'All your slots are full', 'From now on cards make your powers stronger. A card marked Swap always asks which one leaves'), 6500); };
