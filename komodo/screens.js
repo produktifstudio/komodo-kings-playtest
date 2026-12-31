@@ -4,9 +4,9 @@ const TIPS = ['Stay out of red circles. Something is about to land there.', 'Tal
 let clock = 0, i = Math.random() * TIPS.length | 0;
 const tip = () => { const e = $('ltip'); if (e) e.textContent = TIPS[i++ % TIPS.length]; };
 export function begin() { tip(); clock = setInterval(() => { $('ltip').classList.add('sw'); setTimeout(() => { tip(); $('ltip').classList.remove('sw'); }, 380); }, 6000); }
-export const part = f => { $('bar').firstElementChild.style.transform = `scaleX(${f})`; $('lpc').textContent = Math.min(99, Math.round(f * 100)) + '%'; };
+export const part = f => { $('bar').firstElementChild.style.transform = `scaleX(${f})`; $('lpc').textContent = Math.min(99, Math.round(f * 100)) + '%'; $('turnl').textContent = 'Loading ' + $('lpc').textContent; };
 /* the picture goes away when the island behind it is ready. After an error at once, or nobody could read what went wrong */
-export function ready(bad) { clearInterval(clock); if (!bad) { $('bar').firstElementChild.style.transform = 'none'; $('lpc').textContent = '100%'; } const l = $('load'); l.classList.add('off'); setTimeout(() => l.remove(), bad ? 0 : 1200); }
+export function ready(bad) { clearInterval(clock); $('turnl').textContent = bad ? 'Could not load. Reload the page' : 'Ready to play'; if (!bad) { $('bar').firstElementChild.style.transform = 'none'; $('lpc').textContent = '100%'; } const l = $('load'); l.classList.add('off'); setTimeout(() => l.remove(), bad ? 0 : 1200); }
 
 export const poster = (e, land) => { e.style.setProperty('--pic', art(land)); };
 /* the pictures of the two islands on offer are fetched while you still choose your prize */
