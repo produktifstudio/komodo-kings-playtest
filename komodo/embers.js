@@ -11,11 +11,11 @@ vec3 at(float s,out float lie){float k=iC.w>.5?.7:2.1,e=(1.-exp(-k*s))/k,g=iC.w>
   lie=step(p.y,iC.z+.03);if(iC.w>1.5){float b=max(iC.z+.03-p.y,0.);p.y=iC.z+.03+b*.42*exp(-b*1.3)*step(.001,b)+max(p.y-iC.z-.03,0.);}else p.y=max(p.y,iC.z+.03);return p;}
 void main(){float s=t-iA.w,u=s/iB.w,l0,l1;if(u<0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
   float M9=step(1.5,iC.w);vec3 p=at(s,l0),o=at(max(s-mix(.030,.040,M9),0.),l1);l0*=1.-M9;vec4 m=viewMatrix*vec4(p,1.),n=viewMatrix*vec4(o,1.);if(m.z>-.25){gl_Position=vec4(2.,2.,2.,1.);return;}
-  float r=iC.x*(1.-.55*u)*mix(.62,.78,nt),one=-m.z/h,w=max(min(r,-m.z*.0034),one*.75),sp=fract(iC.y*7.31);vec2 d=n.xy-m.xy;float L=length(d);d=L>1e-4?d/L:vec2(0.,1.);L=clamp(L*mix(.55,.85,nt),w*.6,w*(mix(7.,12.,nt)+M9*16.));
+  float r=iC.x*(1.-.55*u)*mix(.62,.78,min(nt,1.)),one=-m.z/h,w=max(min(r,-m.z*.0034),one*.75),sp=fract(iC.y*7.31);vec2 d=n.xy-m.xy;float L=length(d);d=L>1e-4?d/L:vec2(0.,1.);L=clamp(L*mix(.55,.85,min(nt,1.)),w*.6,w*(mix(7.,12.,min(nt,1.))+M9*16.));
   vec2 x=vec2(-d.y,d.x);q=vec2(position.x,position.y);m.xy+=x*position.x*w+d*(position.y*.5+.5)*L+d*position.y*w;gl_Position=projectionMatrix*m;
   float heat=clamp(1.10-u*(.80+.6*sp)-.30*l0,0.,1.2),f=.62+.38*sin(t*(21.+17.*sp)+iC.y*90.);c=mix(mix(vec3(.42,.018,.0),vec3(1.,.20,.018),smoothstep(.10,.50,heat)),vec3(1.,.50,.12),smoothstep(.62,1.05,heat))*(.30+1.0*heat)*f;
-  c=mix(mix(vec3(2.4,.26,.01),vec3(3.6,1.05,.10),smoothstep(.45,1.,heat))*(.55+.75*heat)*f,c,nt); /* by day only what glows brighter than the sun on dry grass looks like fire: small, bright, no dark ones */
-  if(M9>.5)c=mix(c*1.25,vec3(5.2,3.3,1.55),smoothstep(.42,.0,u));a=min(1.,r/w)*smoothstep(1.,.82,u)*smoothstep(.0,.02,u+.004)*mix(smoothstep(.16,.42,heat),1.,nt);}`;
+  c=mix(mix(vec3(2.4,.26,.01),vec3(3.6,1.05,.10),smoothstep(.45,1.,heat))*(.55+.75*heat)*f,c,min(nt,1.)); /* by day only what glows brighter than the sun on dry grass looks like fire: small, bright, no dark ones */
+  if(M9>.5)c=mix(c*1.25,vec3(5.2,3.3,1.55),smoothstep(.42,.0,u));a=min(1.,r/w)*smoothstep(1.,.82,u)*smoothstep(.0,.02,u+.004)*mix(smoothstep(.16,.42,heat),1.,min(nt,1.));}`;
 export const FS = 'varying vec2 q;varying vec3 c;varying float a;void main(){float w=mix(1.,.22,q.y*.5+.5),x=1.-q.x*q.x/(w*w),y=1.-q.y*q.y;if(x<=0.)discard;float f=x*smoothstep(0.,.45,y)*a;if(f<.01)discard;vec3 o=c*f*1.5;gl_FragColor=vec4(o,min(1.,max(.333*max(o.r,max(o.g,o.b)),.92*smoothstep(.0,.5,f))));}'; // covers what lies behind it, or it turns white against a bright sky
 export function init(E, fx) {
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
