@@ -43,7 +43,7 @@ export function take(q) {
   G.banner(says(q)[0], `${Math.round(hyp(p[0] - me.pos.x, p[1] - me.pos.z))} meters away. Follow the light`, 1); A.gong([0, 5, 7], .2); G.tip('fork', 'Your path', 'The gold arrow leads there. Nobody forces you to go');
 }
 /* the next King and the giant hold back while you are on it, but not for ever */
-export const hold = () => !!me.fork && (me.fork.s === 'wait' ? me.fork.t > -40 : held < 170);
+export const hold = () => !!me.fork && (me.fork.s === 'wait' ? me.fork.t > -40 : held < (me.world > 1 ? 80 : 170));
 export const mark = () => me.fork?.s === 'go' && me.fork.k !== 'curse' ? [{ x: me.fork.x, z: me.fork.z, calm: 1 }] : [];
 const unlight = () => { if (!light) return; G.E.scene.remove(light); light.material.dispose(); light.geometry.dispose(); light = null; };
 export function clear() { unlight(); if (me) me.fork = null; pack = 0; held = 0; for (const p of D.pods.filter(p => p.why === 'fork')) D.drop(p); }

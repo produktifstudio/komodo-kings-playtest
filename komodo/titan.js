@@ -8,11 +8,11 @@ import * as EL from './elements.js'; import * as RI from './rift.js'; import * a
 import * as LF from './life.js';
 import * as GI from './giants.js'; import * as KN from './knock.js';
 import * as EN from './entry.js';
-import * as WR from './wrath.js'; import * as AP from './aspects.js';
+import * as WR from './wrath.js'; import * as RD from './ride.js'; import * as AP from './aspects.js';
 import { near } from './island.js';
 const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > 3.14159) d -= 6.28318; if (d < -3.14159) d += 6.28318; return d; }, ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 let cold = 0; const hue = AP.hue;
-let G, me, fx; const waves = []; export const init = g => { G = g; me = g.me; fx = g.fx; GI.init(g); EN.init(g); WR.init(g); }, clearAll = () => { AP.clear(); GI.clearAll(); EN.clearAll(); WR.clearAll(); for (const w of waves) w.ring.t = 0; waves.length = 0; if (sea) { G.E.scene.remove(sea.m); sea.m.geometry.dispose(); sea = null; } }; let sea = null; export const flood = () => !!sea; export { WR as wrath };
+let G, me, fx; const waves = []; export const init = g => { G = g; me = g.me; fx = g.fx; GI.init(g); EN.init(g); WR.init(g); RD.init(g); }, clearAll = () => { RD.clear(); AP.clear(); GI.clearAll(); EN.clearAll(); WR.clearAll(); for (const w of waves) w.ring.t = 0; waves.length = 0; if (sea) { G.E.scene.remove(sea.m); sea.m.geometry.dispose(); sea = null; } }; let sea = null; export const flood = () => !!sea; export { WR as wrath, RD as ride };
 export const wave = (x, z, r, v, d, by, c = hue([1, .35, .08])) => { const q = { x, z, r: .5, R: r, v, d, by, ring: { x, z, r: .5, c, t: 9, d: 9, hold: 2, w: .9 }, u: 1.5, heat: c[0] - c[2] > .6 && c[1] < .57 * c[0] ? .9 : 0 }; waves.push(q); fx.rings.push(q.ring); };
 export const water = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 u;varying float h;void main(){u=uv;h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float t,k;float n(vec2 p){return sin(p.x*3.1+t*2.)*sin(p.y*4.3-t*5.)*.5+.5;}void main(){float f=smoothstep(.72,.98,u.y+.16*n(u*vec2(22.,3.)))+.55*smoothstep(.75,1.,n(u*vec2(46.,9.)+vec2(0.,t)));vec3 c=mix(vec3(.015,.085,.10),vec3(.07,.34,.34),u.y)+vec3(.95,.93,.88)*clamp(f,0.,1.);float e=smoothstep(0.,.10,u.x)*smoothstep(1.,.90,u.x);gl_FragColor=vec4(c,(.80+.2*f)*e*k);}' });
 /* a wall of water that rolls in from the sea and over the island */
@@ -30,7 +30,7 @@ export function rise(kind = 'titan') {
 export const film = (b, t, d) => b.shot ? b.shot(b.act?.t || 0) : EN.film(b, t, d);
 export const snout = (b, k = 1.55) => [b.x + sin(b.yaw + (b.look || 0) * .5) * k * b.size, b.z + cos(b.yaw + (b.look || 0) * .5) * k * b.size];
 const lava = () => hue([1, .4, .1]);
-export function hurt(b, d) { if (b.state === 'down') return d * 2; if (b.state === 'rise') return 0; d *= b.gasp9 > 0 ? 1.08 : WR.on(b) ? .54 : .6; b.leg -= d; if (b.leg <= 0) { b.state = 'down'; b.t = 7.5; b.torn = 0; b.fell9 = 0; b.side9 = sin(turn(b.yaw, Math.atan2(me.pos.x - b.x, me.pos.z - b.z))) >= 0 ? 1 : -1; b.leg = b.legM = b.max * (.14 + .03 * (b.falls = (b.falls || 0) + 1)); WR.hush(b); b.act = null; G.banner('Its leg gives way', 'Everything hits twice as hard. Bite it to tear the core open'); G.shake(.7); A.rip(1); A.titan(.3); const p = GI.at(b, b.side9 > 0 ? 'ffL' : 'ffR'); fx.burst(p.x, p.y + .5, p.z, lava(), 40, { v: 4, up: 4, g: 9, size: .35, life: .8 }); } return d; }
+export function hurt(b, d) { if (b.state === 'down') return d * 2; if (b.state === 'rise') return 0; d *= b.gasp9 > 0 ? 1.08 : WR.on(b) ? .62 : .6; b.leg -= d; if (b.leg <= 0) { b.state = 'down'; b.t = 7.5; b.torn = 0; b.fell9 = 0; b.side9 = sin(turn(b.yaw, Math.atan2(me.pos.x - b.x, me.pos.z - b.z))) >= 0 ? 1 : -1; b.leg = b.legM = b.max * (.14 + .03 * (b.falls = (b.falls || 0) + 1)); WR.hush(b); b.act = null; G.banner('Its leg gives way', 'Everything hits twice as hard. Bite it to tear the core open'); G.shake(.7); A.rip(1); A.titan(.3); const p = GI.at(b, b.side9 > 0 ? 'ffL' : 'ffR'); fx.burst(p.x, p.y + .5, p.z, lava(), 40, { v: 4, up: 4, g: 9, size: .35, life: .8 }); } return d; }
 /* where the jaws are. B: the bones of another head */
 export const mouth = (b, B, k = .24) => GI.at(b, 'head', 0, -.03, k, B);
 /* moves the whole giant along its nose, so that a bite or a blow ends where the ring is */

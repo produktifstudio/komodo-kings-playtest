@@ -4,7 +4,7 @@ import * as A from './sound.js';
 export const T = { max: 2, gap: [.95, 1.25], net: [.5, .65], out: 2.2, k: [1.16, 1.34, 1.84, 1.62], still: [.78, .72, .65, .86, .81] }; let G, me, next = 0, word = 0; export const init = g => { G = g; me = g.me; };
 const live = b => !b.dead && b.state !== 'gone', dist = b => Math.hypot(b.x - me.pos.x, b.z - me.pos.z);
 /* is he busy with an attack? The mutant and the jeep go by their own rules */
-export const busy = b => live(b) && b.K.man && (!b.K.car || b.K.tank) && b.role !== 'mutant' && (b.state === 'aim' || b.act && !REST.has(b.act.k)); const REST = new Set(['ward', 'vent', 'charge', 'draw']);
+export const busy = b => live(b) && b.K.man && (!b.K.car || b.K.tank) && b.role !== 'mutant' && (b.state === 'aim' || b.tos9 || b.act && !REST.has(b.act.k)); const REST = new Set(['ward', 'vent', 'charge', 'draw']);
 /* he wants to shoot but something stands between you. He keeps going the same way until he is clear of it, after T.out seconds he shoots all the same. b.at9: how old the answer of seen.js is, there is none for a man outside the picture */
 export const out = b => G.time() - (b.dkL ?? -9) < .4, waits = b => out(b) ? G.time() - b.dk9 : 0;
 const dark = b => b.hid9 > (out(b) ? .4 : .6) && dist(b) < 26 && G.time() - (b.at9 ?? -9) < .9, room = (b, s) => { let n = 0; const c = Math.cos(b.yaw) * s, f = -Math.sin(b.yaw) * s; for (const r of [1, 2, 3.2]) { if (!clear(b.x + c * r, b.z + f * r, .35) || wet(b.x + c * r, b.z + f * r) > .2) break; n++; } return n; };

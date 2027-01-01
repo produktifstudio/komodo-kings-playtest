@@ -16,7 +16,7 @@ const LONG = [26, 15, 22, 14], RATS = 7, BOARS = 3, LAG = 1.0;
 export const busy = b => now?.k === 3 && now.b === b;
 export const doing = () => now;
 /* is there room for it here */
-export const can = b => !now && (kind(b) !== 3 || !!ground(b)) && (kind(b) !== 0 || pits(b).length > 1);
+export const can = b => !now && kind(b) < 4 /* the Hollow King brings his own shadows, hollow.js */ && (kind(b) !== 3 || !!ground(b)) && (kind(b) !== 0 || pits(b).length > 1);
 export function call(b) { G.banner(...SAY[kind(b)]); }
 export function start(b) {
   const k = kind(b); clear(); now = { k, b, t: 0, l: [] };

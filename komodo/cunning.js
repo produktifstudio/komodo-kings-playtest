@@ -11,7 +11,7 @@ import * as AF from './affin.js'; import { opts } from './breeds.js'; import * a
 const { sin, cos, hypot: hyp, PI, abs, max, min, atan2, sign, exp } = Math, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > PI) d -= 6.28318; if (d < -PI) d += 6.28318; return d; }, ease = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)), out = u => 1 - (1 - u) ** 3;
 let G, me, fx, E, K = null, way = null, from = null; const p9 = V(), q9 = V();
 export const init = g => { G = g; me = g.me; fx = g.fx; E = g.E; KI.init(g); };
-const dist = b => hyp(b.x - me.pos.x, b.z - me.pos.z), kind = b => b.king9 ?? 0, col = b => KG.C[kind(b)], reachOf = b => 1.42 * b.size + .80 * me.size, live = b => b && !b.dead && b.state !== 'gone', NAME = ['Bone', 'Storm', 'Rot', 'Pale'];
+const dist = b => hyp(b.x - me.pos.x, b.z - me.pos.z), kind = b => b.king9 ?? 0, col = b => KG.C[kind(b)], reachOf = b => 1.42 * b.size + .80 * me.size, live = b => b && !b.dead && b.state !== 'gone', NAME = ['Bone', 'Storm', 'Rot', 'Pale', 'Hollow'];
 /* brain: at and call are the health at which he runs and calls. ph: what he does while he is away. last: 1 he will give the last blow, 2 it is coming, 3 it is over */
 const brain = b => b.cu9 ||= { cd: rnd(3.5, 5.5), at: rnd(.36, .45), brk: 0, calls: 0, call: [rnd(.68, .78), rnd(.24, .30)], last: 0, ph: null, t: 0, lost: 0, need: 0, goal: null, trap: 0, road: 0 };
 export const of = b => b.cu9;
@@ -81,7 +81,7 @@ export function act(b, dt, d, to, q, T) {
     if (one(1, .10)) { const g = c.goal; A.cry.komodo(1); A.titan(.4); glow(b, 60, .6); G.banner(`The ${NAME[kind(b)]} King runs`, g.o ? 'Stop him before he feeds' : 'Stop him before he heals'); G.stop(.16); } if (one(2, .22)) { G.shake(1); fx.ring(b.x, b.z, 3.6 * S, C, .5); G.puff(b.x, b.z, 22, { size: 1.5, s: 1.2, v: 2.4 }); if (d < 4.2 * S && !(me.dash > 0)) { const a = atan2(me.pos.x - b.x, me.pos.z - b.z), n = 15 * (1 - .5 * d / (4.2 * S)); me.vx += sin(a) * n; me.vz += cos(a) * n; me.bite = 0; } }
     if (u >= 1) { q.m = q.cu = null; b.state = 'away'; Object.assign(c, { ph: 'run', t: 0, n: 0, lost: 0, need: 5.6 * G.power(), best: 1e9, stk: 0, bl: 0, slow: 0, w0: 0 }); }
   }
-  if (q.m === 'call') { const L = 1.2, u = clamp(t / L), r = smooth(.05, .25, u) * (1 - smooth(.82, 1, u)); T.stand = .85 * r; T.gape = r; T.paw = r; T.throat = r; T.look = sin(t * 7) * .35 * r; T.rise = .3 * r; tr = 3; fast = 12; if (one(1, .10)) { A.cry.komodo(1); glow(b, 40, .5); KI.call(b); } if (one(2, .25)) { G.shake(.7); fx.ring(b.x, b.z, 3 * S, C, .5); } if (u >= 1) { q.m = q.cu = null; q.cool = [3.8, 1.1, 2.4, 1.1][kind(b)]; q.bt = max(q.bt || 0, q.cool + 1.5); b.sp = max(b.sp || 0, q.cool + 1.5); KI.start(b); } }
+  if (q.m === 'call') { const L = 1.2, u = clamp(t / L), r = smooth(.05, .25, u) * (1 - smooth(.82, 1, u)); T.stand = .85 * r; T.gape = r; T.paw = r; T.throat = r; T.look = sin(t * 7) * .35 * r; T.rise = .3 * r; tr = 3; fast = 12; if (one(1, .10)) { A.cry.komodo(1); glow(b, 40, .5); KI.call(b); } if (one(2, .25)) { G.shake(.7); fx.ring(b.x, b.z, 3 * S, C, .5); } if (u >= 1) { q.m = q.cu = null; q.cool = [3.8, 1.1, 2.4, 1.1, 1.4][kind(b)]; q.bt = max(q.bt || 0, q.cool + 1.5); b.sp = max(b.sp || 0, q.cool + 1.5); KI.start(b); } }
   if (q.m === 'stand') { [v, tr, fast] = stand(b, dt, d, q, T, t, one); }
   return [v, sv, tr, fast];
 }
@@ -195,7 +195,7 @@ export function arrive(x, z, g = me.grud9) {
 export const SAY = ['It remembers you', 'The adult that got away is back'];
 /* the same as one entry for the list of visitors in pace.js: PA.guest(CU.visitor) */
 export const visitor = { rank: 1, may, place, arrive: q => arrive(q.x ?? q[0], q.z ?? q[1]), here: () => G.beasts.some(b => b.again9 && live(b) && dist(b) < 60), word: () => SAY };
-/* for the lab: the four Kings by name, and everything he can think of, right now */
+/* for the lab: the five Kings by name, and everything he can think of, right now */
 export const lab = (king, ahead) => [...NAME.map((n, k) => [n + ' King', () => { king(k); }]), ['He runs', () => { const b = king(); now9(b, { at: .99, brk: 0 }, .44); }], ['He calls', () => { const b = king(); KI.clear(); now9(b, { calls: 0, call: [.99, .99] }, .7); }], ['Last blow', () => { const b = king(); now9(b, { last: 0 }, .13); hold(b); }], ['The one you let go', () => { me.grud9 = { breed: 'scar', size: 1.4, mut: '', t: 0 }; const [x, z] = ahead(); G.alarm(...SAY, 5, () => arrive(x, z), [x, z]); }]];
 const now9 = (b, o, hp) => { b.anger(); DU.ready(b, G.power(), 0); b.met9 = 1; b.half9 = 2; b.hp = b.max * hp; const c = Object.assign(brain(b), { ph: null, cd: 3 }, o); if (b.du) b.du.m = b.du.cu = null; b.op9 = b.open = 0; if (b.state === 'away' || b.state === 'stun') b.state = 'fight'; return c; };
 

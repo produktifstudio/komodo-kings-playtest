@@ -7,8 +7,8 @@ import * as A from './sound.js';
 export const OPP = { ember: 'frost', frost: 'ember', storm: 'venom', venom: 'storm', void: 'spirit', spirit: 'void' };
 /* WEAK: the opposite element. OWN: what a giant still feels of its own element, everybody else feels nothing */
 export const WEAK = 1.6, OWN = .35;
-/* who carries an element without being a mutant, and what the four Kings are made of: Bone, Storm, Rot, Pale */
-const KIND = { cinder: 'ember', snowbull: 'frost', shade: 'void', titan: 'ember', naga: 'storm' }, ROYAL = ['beast', 'storm', 'venom', 'frost'];
+/* who carries an element without being a mutant, and what the five Kings are made of: Bone, Storm, Rot, Pale, Hollow */
+const KIND = { cinder: 'ember', snowbull: 'frost', shade: 'void', titan: 'ember', naga: 'storm' }, ROYAL = ['beast', 'storm', 'venom', 'frost', 'void'];
 let G, W; export const init = (g, w) => { G = g; W = w; };
 /* el9: a common animal of an element land, or somebody who changes his element */
 export const of = b => b.el9 ?? (b.kind === 'king' ? ROYAL[b.king9 ?? 0] : b.role === 'wizard' ? b.sp || '' : b.mut || KIND[b.kind] || '');

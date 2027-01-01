@@ -1,5 +1,5 @@
 // Amber and Old Kura. Amber is what strong things leave behind, and Old Kura is the only one who takes it: a giant tortoise who carries her shop on her back.
-// She stands at one place of every island from your second evolution on. Walk onto her rug and the game waits: two modifiers for your powers (mods.js), a relic, and one favour. New goods after every King.
+// She stands at one place of every island from the second island on. The first one is for hunting: its amber is saved up for her. Walk onto her rug and the game waits: two modifiers for your powers (mods.js), a relic, and one favour. New goods after every King.
 // The panel is the one of the cards: play.js opens it when due(), draws card() and calls buy(). Her body and her stall are in places.js.
 import * as T from 'three';
 import * as A from './sound.js';
@@ -24,7 +24,7 @@ export const has = () => me?.amber || 0;
 const MAX = 40, bits = []; let mesh = null, shown = -1, popT = 0; const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3();
 export function amber(x, z, n = 1) {
   n = Math.round(n * VG.K('amber', 1)); if (n < 1 || me.lab) return; const k = min(n, 9); let left = n; for (let i = 0; i < k; i++) { const v = Math.ceil(left / (k - i)), a = rnd(6.28), s = rnd(1.2, 3.4); left -= v; if (bits.length >= MAX) give(bits.shift()); bits.push({ x, z, y: .6, vx: sin(a) * s, vz: cos(a) * s, vy: rnd(4, 7), n: v, t: 0, r: rnd(6.28), s: .13 + .035 * min(4, v) }); }
-  G.tip('amber', 'Amber', 'Old Kura takes it. She sells things that change your powers');
+  G.tip('amber', 'Amber', me.world < 2 ? 'Save it up. Old Kura trades for it on the next island' : 'Old Kura takes it. She sells things that change your powers');
 }
 const give = q => { me.amber = (me.amber || 0) + q.n; popT = .25; A.pip?.(min(1, .3 + q.n * .08)); };
 function pieces(dt, time) {
@@ -81,9 +81,9 @@ let todo = null; export const warm9 = () => { if (!todo) { if (!PL.ready()) retu
 export function step(dt, time) {
   if (me.t * 4 % 1 < dt * 4) warm9();
   hud(dt); pieces(dt, time); if ((T0 -= dt) < 0) { T0 = .5; const n = MO.loose(); if (n) { me.amber = has() + 12 * n; G.side(`What Kura put on it came loose: ${12 * n} Amber`, FAM.ember.css); X.changed(); } }
-  if (me.lab || me.daily9 && me.form < 2) return; const s = me.shop9;
+  if (me.lab) return; if (me.world < 2) { if (me.shop9) { clearAll(); me.shop9 = null; } return; } const s = me.shop9;
   if (s && s.w !== me.world) { clearAll(); me.shop9 = null; return; }
-  if (!s) { if (me.form < 3 && me.world < 2 || me.form < 2 || !X.calm() || !PL.ready()) { if (me.form > 0) PL.load(); return; } if (T0 < .48) return; const q = ground(6.4, 34, 92, X.taken()); if (!q) { T0 = 6; return; } me.shop9 = { x: q[0], z: q[1], yaw: atan2(me.pos.x - q[0], me.pos.z - q[1]), w: me.world, goods: [], kings: -1, rr: 0, n: rnd(6) | 0 }; settle(); G.later(2.5, () => { if (me.shop9 && G.playing()) { G.banner('Old Kura is here', `${Math.round(far(me.shop9))} meters away. She trades for Amber`, 1); A.gong([0, 4, 7], .18); A.real('kura', .9); } }); return; }
+  if (!s) { if (me.form < 2 || !X.calm() || !PL.ready()) { if (me.form > 0) PL.load(); return; } if (T0 < .48) return; const q = ground(6.4, 34, 92, X.taken()); if (!q) { T0 = 6; return; } me.shop9 = { x: q[0], z: q[1], yaw: atan2(me.pos.x - q[0], me.pos.z - q[1]), w: me.world, goods: [], kings: -1, rr: 0, n: rnd(6) | 0 }; settle(); G.later(2.5, () => { if (me.shop9 && G.playing()) { G.banner('Old Kura is here', `${Math.round(far(me.shop9))} meters away. She trades for Amber`, 1); A.gong([0, 4, 7], .18); A.real('kura', .9); } }); return; }
   if (!PL.ready()) { PL.load(); return; } if (!solids.length) settle(); const d = far(s); if (d < 105) { if (!k9) stand(); } else if (d > 125 && k9) leave9();
   if (!light) { const y = height(s.x, s.z); light = D.card9(s.x, y, s.z, COL.map(v => v * 1.15), 24); G.E.scene.add(light); } light.visible = d > 13; light.material.uniforms.k.value = clamp((d - 13) / 30, 0, .9);
   if (!k9) return; const [rx, rz] = rug(s), r = hyp(rx - me.pos.x, rz - me.pos.z), a = turn(s.yaw, atan2(me.pos.x - s.x, me.pos.z - s.z)); PL.live(k9, dt, d < 26 && !(me.hid > .9) ? a : null, talk || clamp((13 - d) / 5)); if (d < 30 && rnd() < dt * 3) G.fx.spark(s.x + rnd(-2, 2), height(s.x, s.z) + rnd(3, 6), s.z + rnd(-2, 2), [1, .5, .15], { v: .1, up: .35, size: .10, life: 2.4 });

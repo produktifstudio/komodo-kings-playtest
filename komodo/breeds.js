@@ -1,4 +1,4 @@
-// The adults you meet, and the four Kings. Each one has its own body, skin, name and way of fighting.
+// The adults you meet, and the five Kings. Each one has its own body, skin, name and way of fighting.
 import * as T from 'three';
 import { lit } from './engine.js';
 import { weld } from './gear.js';
@@ -19,7 +19,10 @@ export const KINGS = [
   { name: 'The Bone King', line: 'He runs you down. Let him hit a rock', size: 1.80, tint: [1.55, 1.40, 1.16], pat: [4, .26, .12, .10], path: 'goliath', pk: 1.1, fams: ['beast', 'ember'], mv: { charge: 1.4, slam: 2, tail: 1.6, hop: 0, feint: 0 }, eye: 0xff5a1c, lit: 2 },
   { name: 'The Storm King', line: 'When his wings open, shoot him or dash into the wind', size: 1.74, tint: [.40, .50, .78], pat: [1, .10, .16, .34], path: 'drake', pk: 1.1, fams: ['storm', 'void'], mv: { gust: 3, pounce: 2.6, slam: 1 }, eye: 0x7fe0ff, lit: 2.4 },
   { name: 'The Rot King', line: 'Three bites. Be gone for the last one', size: 1.76, tint: [.50, .74, .34], pat: [2, .10, .16, .05], path: 'hydra', pk: 1.1, heads: 3, soft: .6, fams: ['venom', 'void'], mv: { snap: 2.4, roll: 2.6, tail: 1.6 }, eye: 0xd4ff4a, lit: 2 },
-  { name: 'The Pale King', line: 'He bites from the side. Dash at the last moment', size: 1.70, tint: [2.5, 2.6, 2.9], pat: [5, .30, .42, .66], path: 'raptor', pk: 1.1, soft: .75, fams: ['frost', 'spirit'], run: 1.1, mv: { feint: 5, pounce: 2, roll: 1.4, slam: .5 }, eye: 0xa8f0ff, lit: 2.4 } ];
+  { name: 'The Pale King', line: 'He bites from the side. Dash at the last moment', size: 1.70, tint: [2.5, 2.6, 2.9], pat: [5, .30, .42, .66], path: 'raptor', pk: 1.1, soft: .75, fams: ['frost', 'spirit'], run: 1.1, mv: { feint: 5, pounce: 2, roll: 1.4, slam: .5 }, eye: 0xa8f0ff, lit: 2.4 },
+  { name: 'The Hollow King', line: 'He sinks into the ground. Go to the hole that glows', size: 1.78, tint: [.30, .24, .46], pat: [2, .55, .10, .62], path: 'raptor', pk: 1.2, fams: ['void', 'spirit'], from: 2, run: 1.05, mv: { pounce: 2.2, tail: 1.8, feint: 2, slam: 1.2 }, eye: 0xffb648, lit: 3 } ];
+/* who may come on this island: the first one knows four, the fifth waits further out. From there on he is always one of the three */
+export const order = world => { const l = [0, 1, 2, 3].sort(() => rnd() - .5); if (world > 1) l.splice(world === 2 ? 1 : rnd(3) | 0, 0, 4); return l; };
 export const NEED = 3;
 /* which adult walks in next: never one that is already here, and the newest ones first */
 export function pick(form, alive) { const here = new Set(alive.filter(b => !b.dead && b.state !== 'gone').map(b => b.breed)), l = Object.keys(BREEDS).filter(k => BREEDS[k].from <= form && !here.has(k)), n = l.filter(k => BREEDS[k].from === Math.min(form, 3) || BREEDS[k].from === Math.min(form, 3) - 1), q = n.length && rnd() < .65 ? n : l; return q[Math.random() * q.length | 0] || 'plain'; }

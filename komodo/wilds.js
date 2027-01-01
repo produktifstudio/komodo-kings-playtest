@@ -45,7 +45,7 @@ const light = b => b.mut ? .95 + .05 * min(3, me.form) + (me.form > 3 ? .5 : 0) 
 export function born(b, o) {
   const K = b.K, k = b.kind; if (K.boss || K.mech || k === 'king' || K.gulp && !b.mut) return; if (K.nat) { b.lev9 = max(me.level, 8) + 3; return; } if (K.gulp) { b.title = title(b, o); return; } grade(b, o); if (K.man) return;
   if (b.gold) { b.el9 = ''; return; } if (b.alpha?.includes('warded')) { b.el9 = ''; b.title = title(b, o); ward(b); return; }
-  const el = b.el9 = b.mut || o.el || mate(b) || (rnd() < STRANGE ? other(landOf(b.x, b.z)) : landOf(b.x, b.z)); b.title = title(b, o); if (b.mut && me.form > 3) { b.size *= 1.09; b.body.g.scale.setScalar(b.size); }
+  const el = b.el9 = b.mut || o.el || mate(b) || (rnd() < STRANGE ? other(landOf(b.x, b.z)) : landOf(b.x, b.z)); b.title = title(b, o); if (b.mut && me.form > 3 && !/^(cow|buffalo|bull)$/.test(k)) { b.size *= 1.09; b.body.g.scale.setScalar(b.size); }
   PL.dye(b.body, el, b.mut ? 1 : YOUNG.has(k) ? .66 : k === 'rival' ? el === 'ember' ? .88 : .78 : .94, b.glo9 = light(b), rnd()); if (!b.mut && me.form > 1) b.lvB9 *= SOFT[el] || 1; }
 /* powers slide off it: the coat has turned to dull metal */
 const ward = b => { const m = b.body.mat; PL.dye(b.body, 'ward', 1, 0, rnd()); m.metalness = .30; m.roughness = .42; m.envMapIntensity = 1.2; b.body.u.glow2.value.set(.62, .74, .88, .34); /* the red veins of an alpha have gone cold */ };

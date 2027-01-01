@@ -12,11 +12,12 @@ import * as VG from './voyage.js';
 import * as CH from './champs.js';
 import * as RL from './relics.js';
 import * as SP from './shop.js';
+import * as WO from './wonders.js'; export { WO };
 import { U } from './engine.js';
 import { FAM } from './gear.js';
 import { height, wet, clear, clamp, mix, smooth, rnd, reach, slide, V } from './island.js';
 const { sin, cos, hypot: hyp, min, max, atan2, ceil } = Math, $ = i => document.getElementById(i);
-let G, me, fx, X, S = null, o = {}, k0 = 0, sky0 = null, next = 45, waitT = 0, champT = 60, packT = 120, eggT = 150, last = '', seen = 0; const falls = [], v9 = new T.Vector3(); export const init = (g, x) => { G = g; me = g.me; fx = g.fx; X = x; };
+let G, me, fx, X, S = null, o = {}, k0 = 0, sky0 = null, next = 45, waitT = 0, champT = 60, packT = 120, eggT = 150, last = '', seen = 0; const falls = [], v9 = new T.Vector3(); export const init = (g, x) => { G = g; me = g.me; fx = g.fx; X = x; WO.init(g); };
 const alive = b => b && !b.dead && b.state !== 'gone', far = b => hyp(b.x - me.pos.x, b.z - me.pos.z), body = () => min(5, me.form), by = name => ({ x: me.pos.x, z: me.pos.z, title: name, K: { name } }), sting = k => me.max * k * (me.form < 1 ? .7 : 1), dry = (x, z) => reach(x, z) && wet(x, z) < .3;
 /* where you will be in t seconds, and up to r metres beside it */
 const ahead = (t, r) => { const a = rnd(6.28), q = r * Math.sqrt(Math.random()); return [me.pos.x + sin(me.yaw) * me.speed * t * .8 + sin(a) * q, me.pos.z + cos(me.yaw) * me.speed * t * .8 + cos(a) * q]; };
@@ -69,25 +70,25 @@ export const SKY = {
     step(dt, t) { if ((o.b -= dt) < 0) { o.b = .5; const l = G.beasts.filter(b => b.rush9 && alive(b)); if (l.length < 8) { const q = CH.place(6, 17); if (q) { const f = body(), k = f < 2 ? ['chicken', 'chick', 'rat'][rnd(3) | 0] : ['chicken', 'chicken', 'piglet', 'fawn'][rnd(4) | 0], b = G.make(k, q[0], q[1], { gold: 1 }); b.rush9 = 1; b.gt = this.run - t + 2; b.jinks = 0; b.max = b.hp = min(b.max, G.might() * .9); b.wind = 1.4; b.lvMul = G.need() * (.045 + .01 * (f < 2)) / b.K.xp / (b.K.gulp ? 1 : .4); b.scare(); fx.burst(b.x, height(b.x, b.z) + .4, b.z, [1, .75, .2], 24, { v: 3, up: 3, g: 5 }); } } } },
     kill(b) { if (!b.rush9) return; o.k++; A.gong([min(14, o.k * 2)], .16); G.heal(me.max * .02, 1, 1); fx.burst(b.x, height(b.x, b.z) + .5, b.z, [1, .75, .2], 30, { v: 4, up: 4, g: 7, size: .24 }); },
     end() { for (const b of G.beasts) if (b.rush9 && alive(b)) { fx.burst(b.x, height(b.x, b.z) + .4, b.z, [1, .75, .2], 14, { v: 2 }); b.drop(); } if (o.k > 4) { const q = CH.place(3, 6) || [me.pos.x, me.pos.z]; RL.offer(q[0], q[1], o.k > 11 ? 3 : o.k > 7 ? 2 : 1); } else G.banner('The gold is gone', `You caught ${o.k}`); }
-  } };
+  }, ...WO.MORE };
 
 /* ---------- from calm to storm and back ---------- */
 /* free: may somebody else start one. tinted: the sky still has its colour. stop9: it is over, without a prize */
 export const free = () => !S && !X.block(), tinted = () => !!sky0, stop9 = () => { if (S) finish(1); };
 export const sky = () => !!sky0, on = () => !!S, which = () => S ? S.id : '', heat = () => S ? S.id === 'gold' ? .5 : .95 : CH.boss() ? .85 : 0;
-export function begin(id) { if (S) finish(1); const Q = SKY[id]; o = {}; S = { id, t: 0, Q }; sky0 = Q.look; k0 = 0; last = id; me.skyN = (me.skyN || 0) + 1; Q.start(); const d = G.saved.d.tips; d['sky' + id] = (d['sky' + id] || 0) + 1; G.alarm(Q.name, d['sky' + id] > 3 ? '' : Q.line, 4.5); G.shake(.6); G.event('sky'); G.saved.save(); }
-function finish(cut) { const Q = S.Q; if (!cut) { Q.end?.(); if (VG.K('skyrelic', 0)) RL.offer(me.pos.x + sin(G.view.yaw) * 6, me.pos.z + cos(G.view.yaw) * 6, 1, 0, 1); G.event('skydone', S.id); SP.amber(me.pos.x + sin(G.view.yaw) * 4, me.pos.z + cos(G.view.yaw) * 4, 6); G.heal(me.max * .15, 1, 1); } else for (const b of G.beasts) if ((b.horde9 || b.rush9) && alive(b)) b.drop(); Q.stop?.(); if (Q !== SKY.thunder) A.weather(0); S = null; next = rnd(46, 68) * busy9() * VG.K('sky') * (me.world < 2 && me.form < 2 ? 1.8 : 1); /* a small one knows only the gold rush, so not too often */ champT = max(champT, 24); packT = max(packT, 24); }
-export const clearAll = () => { if (S) finish(1); falls.length = 0; if (sky0) { LA.tint(0); sky0 = null; } k0 = 0; next = rnd(36, 50); waitT = 0; champT = me.world > 1 ? rnd(80, 105) : rnd(45, 70); packT = rnd(70, 110); eggT = rnd(120, 190); last = ''; hud(1); CH.clearAll(); };
+export function begin(id) { if (S) finish(1); const Q = SKY[id]; o = {}; S = { id, t: 0, Q }; me.wd9 = id; sky0 = Q.look; k0 = 0; last = id; if (Q.isl && !(me.wond9 ||= []).includes(id)) me.wond9.push(id); me.skyN = (me.skyN || 0) + 1; Q.start(); const d = G.saved.d.tips; d['sky' + id] = (d['sky' + id] || 0) + 1; G.alarm(Q.name, d['sky' + id] > 3 ? '' : Q.line, 4.5); G.shake(.6); G.event('sky'); G.saved.save(); }
+function finish(cut) { const Q = S.Q; me.wd9 = null; if (!cut) { Q.end?.(); if (VG.K('skyrelic', 0)) RL.offer(me.pos.x + sin(G.view.yaw) * 6, me.pos.z + cos(G.view.yaw) * 6, 1, 0, 1); G.event('skydone', S.id); SP.amber(me.pos.x + sin(G.view.yaw) * 4, me.pos.z + cos(G.view.yaw) * 4, 6); G.heal(me.max * .15, 1, 1); } else for (const b of G.beasts) if ((b.horde9 || b.rush9) && alive(b)) b.drop(); Q.stop?.(); if (Q !== SKY.thunder) A.weather(0); S = null; next = rnd(46, 68) * busy9() * VG.K('sky') * (me.world < 2 && me.form < 2 ? 1.8 : 1); /* a small one knows only the gold rush, so not too often */ champT = max(champT, 24); packT = max(packT, 24); }
+export const clearAll = () => { if (S) finish(1); falls.length = 0; if (sky0) { LA.tint(0); sky0 = null; } k0 = 0; next = me.world > 1 ? rnd(20, 28) : rnd(36, 50); waitT = 0; champT = me.world > 1 ? rnd(60, 80) : rnd(45, 70); packT = rnd(70, 110); eggT = rnd(120, 190); last = ''; hud(1); CH.clearAll(); };
 export const killed = b => { S?.Q.kill?.(b); };
 /* the first island opens them one by one: gold, then the moon, then the storm. Rifts and falling stones belong to the next islands */
 const EARLY = ['gold', 'gold', 'moon', 'thunder'];
-const pick = () => { const l = Object.keys(SKY).filter(k => k !== last && (me.world > 1 ? me.form >= (SKY[k].form || 0) : EARLY.indexOf(k) >= 0 && EARLY.indexOf(k) <= me.form)); return !me.skyN || !l.length ? 'gold' : l[rnd(l.length) | 0]; };
+const pick = () => { const l = Object.keys(SKY).filter(k => k !== last && (me.world > 1 ? me.world >= (SKY[k].isl || 1) && me.form >= (SKY[k].form || 0) : EARLY.indexOf(k) >= 0 && EARLY.indexOf(k) <= me.form)); const n9 = l.filter(k => SKY[k].isl && !me.wond9?.includes(k)); if (n9.length && (me.world > 2 || rnd() < .8 || !me.wond9?.length)) return n9.sort((a, b) => SKY[b].isl - SKY[a].isl)[0]; /* what you have never seen comes first */ return !me.skyN || !l.length ? 'gold' : l[rnd(l.length) | 0]; };
 /* the pauses get shorter as you grow */
-const busy9 = () => (1 - .08 * min(5, max(0, me.form - 1))) * (me.world > 1 ? 1.15 : 2);
+const busy9 = () => (1 - .08 * min(5, max(0, me.form - 1))) * (me.world > 1 ? .72 : 2);
 /* what comes by itself. block: a King, a giant, Raung, Jaka, a law, a film */
 function clock(dt) {
-  const stop = X.block() || X.calm(), c = CH.here(); if (stop) { next = max(next, 22); champT = max(champT, 30); packT = max(packT, 30); return; } const a9 = G.act9(); if (a9 > 0 && me.t > 215) next -= dt; if (!c && a9 > 0) champT -= dt; if (a9 > 2) packT -= dt; if (a9 > 3) eggT -= dt; if (c && far(c) < 40) next = max(next, 12);
-  if (next <= 0) { waitT += dt; if (!X.busy() && (X.may() || waitT > 25)) { waitT = 0; begin(pick()); return; } }
+  const stop = X.block() || X.calm(), c = CH.here(); if (stop) { next = max(next, me.world > 1 ? 9 : 22); champT = max(champT, 30); packT = max(packT, 30); return; } const a9 = G.act9(); if (a9 > 0 && me.t > 215) next -= dt; if (!c && a9 > 0) champT -= dt; if (a9 > 2) packT -= dt; if (a9 > 3) eggT -= dt; if (c && far(c) < 40) next = max(next, 12);
+  if (X.king?.()) next = max(next, 3); if (next <= 0) { waitT += dt; if (!X.busy() && (X.may() || waitT > 25)) { waitT = 0; begin(pick()); return; } }
   if (next < 14 || X.busy()) return; if (champT <= 0 && (me.form > 0 || me.level > 2) && !X.strong()) { champT = rnd(85, 120) * busy9() * VG.K('champ'); CH.champion(); return; }
   if (packT <= 0 && me.form > 1 && !c && !X.strong()) { packT = rnd(95, 135) * busy9(); CH.raptors(min(5, 1 + me.form - (me.form > 3) + (rnd() < .4))); champT = max(champT, 25); return; }
   if (eggT <= 0 && me.form > 0) { eggT = CH.mimic() ? rnd(170, 260) * (G.danger9(5) ? .4 : 1) : 12; }
@@ -96,7 +97,7 @@ let hs = ''; function hud(off) { const s = off || !S ? '' : `${S.Q.name}|${S.Q.s
 export function step(dt) {
   const play = G.playing(); for (let i = falls.length - 1; i >= 0; i--) { const q = falls[i]; if (!play) break; q.t -= dt; if (!q.w9 && q.t < (q.big ? 1.3 : .75)) { q.w9 = 1; A.from(q); /* it is over when the stone lands */ A.real('meteor', q.big ? 1.2 : .6, null, { rate: q.big ? .8 : 1.35 }); A.from(null); } const s = (q.big ? 15 : 11) , a = sin(q.a || 0) * s, c = cos(q.a || 0) * s, v = q.big ? 13 : 26, y = height(q.x, q.z); if (q.t > .02 && q.t * v < 60) SH.meteor(q.x - a * q.t, y + v * q.t + .3, q.z - c * q.t, v9.set(a, -v, c), q.T - q.t + q.x, q.r, dt, q.big ? 0 : 1); if (q.t <= 0) { falls.splice(i, 1); if (q.big) { BE.dome(q.x, q.z, 3.6, { c1: FAM.ember.c, c2: BE.GOLD, cracks: 9, cool: 9, stones: 24, dust: 1 }); DS.chips(q.x, y, q.z, 40, { v: 9, up: 11, size: .22, r: 1.4, c: [.09, .075, .07] }); G.shake(1.8); G.stop(.5); A.boom(1.2); G.smash?.(q.x, q.z, 6, 0, 0, { big: 1, max: 3 }); } else { SH.shatter(q.x, y, q.z, v9.set(a, -v, c), q.r); A.boom(.32); G.shake(.25 * clamp(1.4 - hyp(q.x - me.pos.x, q.z - me.pos.z) / 16)); if (rnd() < .05 + .02 * me.form) RL.spill(q.x, q.z); } } }
   if (!play) { if (S) A.weather(0); if (me.hp <= 0 && S) finish(1); hud(me.hp <= 0); return; } CH.step(dt); if (me.lab) return;
-  if (S) { if (X.block()) finish(1); else { S.t += dt; S.Q.step(dt, S.t); if (S.t >= (S.id === 'rift' ? 900 : S.Q.run)) finish(); } } else clock(dt);
+  if (S) { if (X.block()) finish(1); else { S.t += dt; const e9 = S.Q.step(dt, S.t); if (!S) return; if (S.Q.isl && e9 || S.t >= (S.id === 'rift' ? 900 : S.Q.run)) finish(); } } else clock(dt);
   const want = S ? smooth(0, 3, S.t) : 0; k0 += (want - k0) * (1 - Math.exp(-dt * 1.5)); if (sky0 && !LA.busy()) { const E = G.E; if (!S && k0 < .01) { LA.tint(0); sky0 = null; k0 = 0; } else { LA.tint(k0, sky0); const v = (sky0.veil || 0) * k0; if (v > (E.fx.veil || 0)) E.fx.veil = v; if (!S && sky0 === SKY.thunder.look) SKY.thunder.pour(dt, k0); } } else if (!S) sky0 = null;
   hud();
 }

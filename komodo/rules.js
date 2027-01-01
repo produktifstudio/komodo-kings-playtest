@@ -40,7 +40,7 @@ export const KINDS = {
   cow: { name: 'Cow', t: 3, hp: 700, xp: 150, food: 52, walk: .7, run: 7.3, wind: 7, hear: 12, r: .7, stride: 1.2, latch: 1, dmg: 24, kick: 1, herd: 12, gz: [1.25, .45], n: [2, 3, 4, 7, 6, 6] },
   eagle: { name: 'Sea eagle', t: 3, hp: 75, xp: 85, food: 24, walk: 0, run: 0, wind: 9, hear: 0, r: .35, dmg: 15, hunts: 1, sky: 1, size: 1.15, n: [1, 1, 2, 2, 0, 0] },
   ptero: { name: 'Pterodactyl', t: 4, hp: 175, xp: 260, food: 60, walk: 0, run: 0, wind: 9, hear: 0, r: .7, dmg: 40, hunts: 1, sky: 1, big: 1, size: 2.7, n: [0, 0, 0, 1, 2, 3] },
-  rival: { name: 'Adult komodo', t: 3, hp: 270, xp: 150, food: 46, walk: 1.3, run: 6.3, wind: 9, hear: 15, r: .5, dmg: 24, body: 'komodo', hunts: 1, n: [1, 1, 2, 3, 3, 3] },
+  rival: { name: 'Adult komodo', t: 3, hp: 420, xp: 150, food: 46, walk: 1.3, run: 6.8, wind: 9, hear: 15, r: .5, dmg: 28, body: 'komodo', hunts: 1, n: [1, 1, 2, 3, 3, 3] },
   buffalo: { name: 'Water buffalo', t: 4, hp: 3500, xp: 380, food: 85, walk: .6, run: 7.9, wind: 9, hear: 11, r: .9, stride: 1.25, latch: 1, dmg: 50, brave: 1, kick: 1, stomp: 1, herd: 9, gz: [1.15, .45], n: [0, 0, 1, 3, 5, 6] },
   bull: { name: 'Fighting bull', t: 3, isl: 2, hp: 3300, xp: 280, food: 74, walk: .8, run: 8.7, wind: 9, hear: 14, r: .8, stride: 1.15, latch: 1, dmg: 46, brave: 1, kick: 1, stomp: 1, herd: 9, gz: [1.15, .45], n: [0, 0, 2, 3, 4, 4] },
   tiger: { name: 'Tiger', t: 3, isl: 2, hp: 1500, xp: 260, food: 58, walk: 1.5, run: 8.8, wind: 9, hear: 18, r: .42, stride: 1.0, size: 1.32, dmg: 38, hunts: 1, cat: 1, gz: [1.0, .3], n: [0, 0, 1, 2, 2, 3] },
@@ -57,6 +57,7 @@ export const KINDS = {
   cutter: { name: 'Cutter', t: 3, hp: 1600, xp: 240, food: 0, walk: 3, run: 3.7, wind: 99, hear: 99, r: .62, dmg: 26, tint: [1, 1, 1], shape: 'mecha', hunts: 1, mech: 1, n: [0, 0, 0, 0, 0, 0] },
   kraken: { name: 'The Kraken', t: 4, hp: 205000, xp: 6300, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 60, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   pango: { name: 'Giling', t: 4, hp: 205000, xp: 6500, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 62, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
+  arca: { name: 'Arca', t: 4, hp: 205000, xp: 6500, food: 0, walk: 0, run: 0, wind: 99, hear: 99, r: 1.7, dmg: 62, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   ape: { name: 'Buto', t: 4, hp: 215000, xp: 6000, food: 100, walk: 2.4, run: 7.4, wind: 99, hear: 99, r: 2.0, dmg: 60, tint: [1, 1, 1], hunts: 1, boss: 1, n: [0, 0, 0, 0, 0, 0] },
   // one rare animal for each island, see natives.js. Its health and its reward are worked out from the player when it is born
   warden: { name: 'The Broken Horn', t: 2, hp: 1000, xp: 100, food: 100, walk: .9, run: 8.2, wind: 99, hear: 20, r: .95, stride: 1.25, size: 1.30, shape: 'buffalo', geo: 'warden', cry: 'warden', dmg: 50, nat: 1, gz: [1.15, .45], n: [0, 0, 0, 0, 0, 0] },
@@ -85,7 +86,8 @@ export const BOSSES = [
   { k: 'ape', name: 'Buto', line: 'He threw the last dragon off this island. Break the mask', dead: 'Buto is dead', won: 'You killed Buto', c: [1, .75, .4] },
   { k: 'naga', name: 'Naga Tiga', line: 'Three heads that spit lightning. Stand between the beams', dead: 'Naga Tiga is dead', won: 'You killed Naga Tiga', c: [.35, .7, 1] },
   { k: 'kraken', name: 'The Kraken', line: 'It tears the sky open and drops on you. Bite the arms that hit the ground', dead: 'The Kraken is gone', won: 'You sent the Kraken back', c: [.42, 1, .22] },
-  { k: 'pango', name: 'Giling', line: 'That hill is asleep. Bite the ball right before it hits you', dead: 'Giling is a hill again', won: 'You put Giling back to sleep', c: [1, .62, .22] } ];
+  { k: 'pango', name: 'Giling', line: 'That hill is asleep. Bite the ball right before it hits you', dead: 'Giling is a hill again', won: 'You put Giling back to sleep', c: [1, .62, .22] },
+  { k: 'arca', name: 'Arca, the Watcher', line: 'Three faces and two flying hands. Bite a hand when it lies on the ground', dead: 'Arca is rubble', won: 'You broke Arca', c: [1, .66, .24] } ];
 // What you are born with: two free points
 export const BORN = { str: 'Born strong', spd: 'Born fast', ven: 'Born venomous', tou: 'Born tough', sen: 'Born sly' };
 // One surprise a day, from the second day on

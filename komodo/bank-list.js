@@ -113,6 +113,13 @@ export const LIST = {
   ship_horn: {n: 2, cat: 'human', late: 1, g: 2, rev: 0.4},
   ship_ramp: {n: 2, cat: 'impact', late: 1, g: 2, rev: 0.2},
   ship_ground: {n: 1, cat: 'human', late: 1, g: 1, rev: 0.1},
+  mg: {n: 3, cat: 'human', late: 1, g: -2},
+  crate_break: {n: 2, cat: 'impact', late: 1},
+  arca_voice: {n: 3, cat: 'boss', late: 1, g: 3, rev: 0.35},
+  stone_break: {n: 2, cat: 'impact', late: 1, g: 2, rev: 0.15},
+  stone_clap: {n: 1, cat: 'impact', late: 1, g: 3, rev: 0.2},
+  stone_grind: {n: 3, cat: 'boss', late: 1, g: -3},
+  gaze_burn: {n: 2, cat: 'element', late: 1, g: -5},
 };
 export const BEDS = {
   savanna: {file: 'bed_savanna', len: 27.98},

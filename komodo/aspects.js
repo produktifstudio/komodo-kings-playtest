@@ -1,4 +1,4 @@
-// Aspects: the same five giants, but nobody knows which one waits on an island or what it is made of. Five elements, each with its own light, growths and one attack of its own.
+// Aspects: the same six giants, but nobody knows which one waits on an island or what it is made of. Five elements, each with its own light, growths and one attack of its own.
 // The element decides what hurts it, see affin.js. Everything the giants burn, throw and spit takes its colour from here
 import * as T from 'three';
 import * as A from './sound.js';
@@ -9,22 +9,22 @@ import { BOSSES } from './rules.js';
 import { Ed } from './edition.js';
 import { V, rnd, height, wet, clamp, smooth } from './island.js';
 const { sin, cos, hypot: hyp, min, max, atan2 } = Math;
-/* c: its light. tint: over the whole skin. n: how the five are called. say: what its own attack looks like from outside */
+/* c: its light. tint: over the whole skin. n: how the six are called. say: what its own attack looks like from outside */
 export const ASPECT = {
-  ember: { c: [1, .40, .10], tint: [1, .92, .86], n: ['The Colossus', 'Burning Buto', 'Ember Naga', 'The Burning Kraken', 'Burning Giling'], say: 'Fire falls where you stand. Keep moving' },
-  frost: { c: [.50, .86, 1], tint: [.50, 1.10, 1.55], n: ['The Frozen Colossus', 'Frozen Buto', 'Winter Naga', 'The Frozen Kraken', 'Frozen Giling'], say: 'Ice breaks out of the ground in three lines. Stand between them' },
-  storm: { c: [.30, .70, 1], tint: [.52, .82, 1.45], n: ['The Thunder Colossus', 'Thunder Buto', 'Naga Tiga', 'The Thunder Kraken', 'Thunder Giling'], say: 'Lightning follows your steps. Turn around, it cannot' },
-  venom: { c: [.36, 1, .16], tint: [.55, 1.20, .50], n: ['The Rotten Colossus', 'Rotten Buto', 'Plague Naga', 'The Rotten Kraken', 'Rotten Giling'], say: 'Its pools stay on the ground. Fight on clean earth' },
-  void: { c: [.62, .25, 1], tint: [.56, .48, 1.30], n: ['The Hollow Colossus', 'Hollow Buto', 'Hollow Naga', 'The Hollow Kraken', 'Hollow Giling'], say: 'A hole opens and pulls. Dash out before it bursts' } };
-export const EK = Object.keys(ASPECT), HOME = ['ember', '', 'storm', '', ''], AMBER = [1, .62, .16], DEEP = [.42, 1, .22];
+  ember: { c: [1, .40, .10], tint: [1, .92, .86], n: ['The Colossus', 'Burning Buto', 'Ember Naga', 'The Burning Kraken', 'Burning Giling', 'Burning Arca'], say: 'Fire falls where you stand. Keep moving' },
+  frost: { c: [.50, .86, 1], tint: [.50, 1.10, 1.55], n: ['The Frozen Colossus', 'Frozen Buto', 'Winter Naga', 'The Frozen Kraken', 'Frozen Giling', 'Frozen Arca'], say: 'Ice breaks out of the ground in three lines. Stand between them' },
+  storm: { c: [.30, .70, 1], tint: [.52, .82, 1.45], n: ['The Thunder Colossus', 'Thunder Buto', 'Naga Tiga', 'The Thunder Kraken', 'Thunder Giling', 'Thunder Arca'], say: 'Lightning follows your steps. Turn around, it cannot' },
+  venom: { c: [.36, 1, .16], tint: [.55, 1.20, .50], n: ['The Rotten Colossus', 'Rotten Buto', 'Plague Naga', 'The Rotten Kraken', 'Rotten Giling', 'Rotten Arca'], say: 'Its pools stay on the ground. Fight on clean earth' },
+  void: { c: [.62, .25, 1], tint: [.56, .48, 1.30], n: ['The Hollow Colossus', 'Hollow Buto', 'Hollow Naga', 'The Hollow Kraken', 'Hollow Giling', 'Hollow Arca'], say: 'A hole opens and pulls. Dash out before it bursts' } };
+export const EK = Object.keys(ASPECT), HOME = ['ember', '', 'storm', '', '', ''], AMBER = [1, .62, .16], DEEP = [.42, 1, .22];
 let G, me, fx; const now = { el: 'ember', hot: [1, .4, .1] }, grown = [];
 export const init = g => { G = g; me = g.me; fx = g.fx; };
 /* which giant waits here. The first life ever and the demo meet the Colossus as he always was */
-export function draw(first) { const d = G.saved.d, p = d.gia9 || [-1, '']; let i = 0, el = 'ember'; if (!first && !Ed.demo) { do { i = rnd(BOSSES.length) | 0; el = rnd() < (me.world > 1 ? .15 : .4) ? HOME[i] : EK[rnd(5) | 0]; } while (i === p[0] && (rnd() < .75 || el === p[1])); } me.gia = [i, el]; d.gia9 = [i, el]; G.saved.save(); }
+export function draw(first) { const d = G.saved.d, p = d.gia9 || [-1, '']; let i = 0, el = 'ember'; if (!first && !Ed.demo) { do { i = rnd(BOSSES.length) | 0; el = rnd() < (me.world > 1 ? .15 : .4) ? HOME[i] : EK[rnd(5) | 0]; } while (i === 5 && (me.world || 1) < 2 || i === p[0] && (rnd() < .75 || el === p[1])); } if (me.world === 2 && !d.films?.arca && !Ed.demo && !first) { i = 5; el = ''; } /* the Watcher only stands on far islands, and the first second island shows him */ me.gia = [i, el]; d.gia9 = [i, el]; G.saved.save(); }
 const pick = () => Array.isArray(me.gia) && BOSSES[me.gia[0]] && (!me.gia[1] || ASPECT[me.gia[1]]) ? me.gia : [(me.world - 1) % 3, HOME[(me.world - 1) % 3]];
 export const last = () => { const [i, el] = pick(), B = BOSSES[i]; if (el === HOME[i] || !ASPECT[el]) return B; const n = ASPECT[el].n[i]; return { ...B, el, name: n, line: `${B.line}. ${ASPECT[el].say}`, dead: `${n} is dead`, won: `You killed ${n.replace('The ', 'the ')}` }; };
 /* ---- light ---- */
-export const light = b => b?.asp9 ? ASPECT[b.asp9]?.c || AMBER : b?.kind === 'kraken' ? DEEP : b?.kind === 'ape' || b?.kind === 'pango' ? AMBER : b?.kind === 'naga' ? ASPECT.storm.c : ASPECT.ember.c;
+export const light = b => b?.asp9 ? ASPECT[b.asp9]?.c || AMBER : b?.kind === 'kraken' ? DEEP : b?.kind === 'ape' || b?.kind === 'pango' || b?.kind === 'arca' ? AMBER : b?.kind === 'naga' ? ASPECT.storm.c : ASPECT.ember.c;
 /* a colour of fire, from red to yellow, told in the light of the one who fights now */
 export const hue = c => { const g = c[1]; switch (now.el) { case 'storm': return [.12 + g * .55, .42 + g * .5, 1]; case 'frost': return [.40 + g * .6, .80 + g * .25, 1]; case 'venom': return [.22 + g * .6, 1, .06 + g * .3]; case 'void': return [.48 + g * .55, .10 + g * .6, 1]; } return c; };
 /* lists of numbers other files keep as their fire. They change with the giant */
@@ -32,14 +32,14 @@ const fires = []; export const fire = (c, to) => { fires.push([c, [...c], to]); 
 const set = el => { now.el = el; for (const [c, o, to] of fires) { const n = to === 'amber' ? el && ASPECT[el] ? ASPECT[el].c : o : hue(o); c[0] = n[0]; c[1] = n[1]; c[2] = n[2]; } };
 /* ---- growths ---- */
 const mats = {}; const mat = el => mats[el] ||= el === 'frost' ? lit(new T.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x2a7fb8, emissiveIntensity: .8, roughness: .12, transparent: true, opacity: .88 })) : el === 'venom' ? lit(new T.MeshStandardMaterial({ color: 0x5d7a1c, emissive: 0x66ff1a, emissiveIntensity: .75, roughness: .28 })) : el === 'void' ? lit(new T.MeshStandardMaterial({ color: 0x140a22, emissive: 0x7a2cff, emissiveIntensity: .9, roughness: .3, metalness: .4 })) : el === 'storm' ? lit(new T.MeshStandardMaterial({ color: 0x9fb6d0, emissive: 0x2f8cff, emissiveIntensity: 1.1, roughness: .25, metalness: .7 })) : lit(new T.MeshStandardMaterial({ color: 0x1c0f0a, emissive: 0xff4a08, emissiveIntensity: 1.5, roughness: .8 }));
-let geo = {}; const flat = g => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; }, shape = el => geo[el] ||= (() => { if (el === 'venom') return new T.SphereGeometry(1, 14, 10); const g = el === 'void' ? new T.OctahedronGeometry(1) : new T.ConeGeometry(.42, 2.4, el === 'storm' ? 4 : 6, 3), p = g.attributes.position; if (el === 'void') return flat(g); { for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = (y + 1.2) / 2.4; p.setX(i, p.getX(i) + a * a * .35); } g.translate(0, 1.0, 0); } return flat(g); })();
+let geo = {}; const flat = g => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); return q; }, shape = el => geo[el] ||= (() => { if (el === 'venom') return new T.SphereGeometry(1, 14, 10); const g = el === 'void' ? new T.OctahedronGeometry(1) : new T.ConeGeometry(.42, 2.4, el === 'storm' ? 4 : 6, 3), p = g.attributes.position; if (el === 'void') return flat(g); { for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = (y + 1.2) / 2.4; p.setX(i, p.getX(i) + a * a * .35); } g.translate(0, 1.0, 0); } return flat(g); })();
 /* they sit on the back and lean away from the middle */
 function grow(b, el) {
   const B = b.body.b, S = b.size, W = V(), ape = b.kind === 'ape', list = ape ? [['chest', 6, .34], ['head', 2, .16], ['armL', 2, .16], ['armR', 2, .16]] : [['chest', 5, .30], ['belly', 5, .28], ['hip', 4, .24], ['neck', 3, .18], ['t1', 3, .15], ['t2', 2, .10]]; let k = 0;
   for (const [n, c, r] of list) { const bone = B[n]; if (!bone) continue; for (let i = 0; i < c; i++) { const m = new T.Mesh(shape(el), mat(el)), u = c > 1 ? i / (c - 1) * 2 - 1 : 0, s = r * (.34 + .30 * ((i * 7 + k * 3) % 5) / 4) * (el === 'venom' ? .62 : el === 'void' ? .7 : 1); m.position.set(u * r * .62, (ape ? .10 : .13) + r * (.42 - .30 * u * u) + (el === 'void' ? .10 + .05 * (i % 2) : 0), ((i % 2) - .5) * r * .7 - (ape ? r * .9 : 0)); m.scale.set(s, s * (el === 'venom' ? .8 : 1.15), s); m.rotation.set(-.45 - (ape ? .5 : 0), i * 1.7, -u * .85); m.castShadow = true; m.userData.p = m.position.y; m.userData.f = i * 1.9 + k; bone.add(m); grown.push({ m, el, b }); } k++; }
 }
 /* right after the giant is made: b.asp9 is its element, '' is Buto as he always was */
-export function dress(b) { const el = Ed.demo ? 'ember' : pick()[1]; b.asp9 = el; if (el) b.el9 = el; b.sig = 9; if (!Ed.demo) b.title = last().name; set(el); const u = b.body.u, a = ASPECT[el]; b.tint9 = a ? a.tint : [1, 1, 1]; u.asp.value.set(...(a ? a.c : [1, 1, 1]), el && el !== 'ember' && el !== 'storm' ? 1 : 0); if (b.kind !== 'ape') u.cold.value = el === 'storm' ? 1 : 0; const nat = el === HOME[BOSSES.findIndex(q => q.k === b.kind)]; if (!nat && a) { if (b.kind !== 'ape') u.tint.value.setRGB(...b.tint9); u.glow.value.set(...a.c, b.kind === 'ape' ? 1.5 : .8); if (b.kind !== 'kraken' && b.kind !== 'pango') grow(b, el); } return el; }
+export function dress(b) { const el = Ed.demo ? 'ember' : pick()[1]; b.asp9 = el; if (el) b.el9 = el; b.sig = 9; if (!Ed.demo) b.title = last().name; set(el); const u = b.body.u, a = ASPECT[el]; b.tint9 = a ? a.tint : [1, 1, 1]; u.asp.value.set(...(a ? a.c : b.kind === 'ape' ? [1, .50, .10] : [1, 1, 1]), el && el !== 'ember' && el !== 'storm' ? 1 : 0); if (b.kind !== 'ape') u.cold.value = el === 'storm' ? 1 : 0; const nat = el === HOME[BOSSES.findIndex(q => q.k === b.kind)]; if (!nat && a) { if (b.kind !== 'ape') u.tint.value.setRGB(...b.tint9); u.glow.value.set(...a.c, b.kind === 'ape' ? 1.5 : .8); if (b.kind !== 'kraken' && b.kind !== 'pango' && b.kind !== 'arca' && b.kind !== 'ape') grow(b, el); } return el; }
 export function clear() { for (const q of grown) q.m.removeFromParent(); grown.length = 0; for (const q of pits) end(q); pits.length = 0; set('ember'); }
 
 /* ---- the attack of its own ---- */

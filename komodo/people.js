@@ -14,7 +14,7 @@ const path = (l, t, out) => { let i = 0; while (i < l.length - 2 && t > l[i + 1]
 export const kick = s => s < 0 ? 0 : s < .035 ? s / .035 : exp(-(s - .035) * 7.5) * cos((s - .035) * 8.5);
 /* how far the barrel climbs after a shot */
 const climb = s => smooth(0, .11, s) * (1 - smooth(.24, .62, s));
-export const KICK = { rifle: [.30, .09, 1], net: [.22, .07, .8], captain: [.40, .13, 1.55] }, LOAD = 2.7;
+export const KICK = { rifle: [.30, .09, 1], net: [.22, .07, .8], captain: [.40, .13, 1.55], gunner: [.05, .035, .5], thrower: [.05, .03, .45] }, LOAD = 2.7;
 /* hand on the bolt, in the space of the gun: [seconds after the shot, x, y, z] */
 const BOLT = [[.40, -.02, -.085, -.14], [.56, -.06, .035, .00], [.62, -.07, .055, .00], [.71, -.07, .05, -.13], [.78, -.07, .05, -.12], [.88, -.06, .045, .00], [1.02, -.02, -.085, -.14]], BOLT2 = BOLT.map(q => [q[0] + 1.42, q[1], q[2], q[3]]);
 /* the warlock. hand x y z, staff turn x y z, how far the staff slides through the hand, other hand x y z, chest down, chest turn, head down, knees */
@@ -35,7 +35,7 @@ export function arm(B, s, z, H, pole, hq, hw, up = 0, full = .992) {
   ua.position.copy(A); ua.quaternion.setFromUnitVectors(v3.copy(R['la' + s]).sub(R['ua' + s]).normalize(), v4.copy(el).sub(A).normalize()); la.position.copy(el); la.quaternion.setFromUnitVectors(v3.copy(R['ha' + s]).sub(R['la' + s]).normalize(), v4.copy(wr).sub(el).normalize()); ha.position.copy(wr); ha.quaternion.copy(la.quaternion); if (hw) ha.quaternion.slerp(hq, hw);
 }
 /* where the hands close around each gun, seen from the gun. Right: y, z and the way of the grip (y, z). Left: y, z at rest, z when he aims */
-const GRIP = { rifle: [-.080, -.132, .95, .30, -.024, .205, .175], net: [-.088, -.079, .90, .44, -.044, .190, .178], captain: [-.074, -.132, .95, .30, -.034, .215, .190] }, fw = V(), fo = V(), qf = Q(), q0 = Q();
+const GRIP = { rifle: [-.080, -.132, .95, .30, -.024, .205, .175], net: [-.088, -.079, .90, .44, -.044, .190, .178], captain: [-.074, -.132, .95, .30, -.034, .215, .190], gunner: [-.088, -.075, .92, .38, -.040, .330, .320], thrower: [-.082, -.052, .94, .34, -.036, .250, .240] }, fw = V(), fo = V(), qf = Q(), q0 = Q();
 /* a closed fist has its hole 7 cm below the wrist, thumb side in front: turn the hand until the grip runs through the hole, then put the wrist where that takes it */
 function grab(B, s, z, H, far, y, l, ay, az, pole, up) {
   const h = B.b['ha' + s].quaternion; qf.setFromUnitVectors(fo.set(0, 0, 1).applyQuaternion(h), v1.set(0, ay, az).normalize().applyQuaternion(qg)); const n = max(qf.angleTo(q0), 1e-4); qf.slerp(q0, 1 - min(n, 1.2) / n * (1 - smooth(2.2, 2.9, n))).multiply(h); // a wrist turns 70 degrees at most, and not at all where both ways round are equally far
@@ -92,6 +92,7 @@ export function pose(b, dt, a) { // a: time, sty, jx, jf, stun, roll 0..1, fd (h
     /* the right hand holds the grip, works the bolt; the left hand carries the barrel, loads, points, or shades his eyes */
     hr.set(-.02, -.085, -.14); if (b.role === 'rifle' && live) { if (load < 0 && sT > .4 && sT < 1.02) path(BOLT, sT, hr); if (load > 1.82) path(BOLT2, load, hr); } hr.applyQuaternion(qg).add(gp); hl.set(.025, -.085, mix(.20, .13, k) + (load > 1.36 && load < 1.8 ? -.05 : 0)).applyQuaternion(qg).add(gp); const free = c === 2 ? (1 - rd) * (1 - k) * (1 - ld) : 0; if (free) { at(v3, .30, .86, .05 - swg * .22); if (wr > .002) v3.lerp(own(v4), min(1, wr)); hl.lerp(v3, free); }
     let mag = 0; if (ld && load < 1.9) { const u = smooth(.55, .95, load), w = smooth(1.05, 1.36, load); at(v3, .17, .93, .10); v4.set(.03, -.20 + .06 * smooth(1.36, 1.46, load), .05).applyQuaternion(qg).add(gp); hl.lerp(v3, u * (1 - w)); hl.lerp(v4, w * (1 - smooth(1.62, 1.88, load))); mag = load > .9 && load < 1.5; } if (b.mag) { b.mag.visible = !!mag; if (mag) { v3.set(0, .03, .02).applyQuaternion(qg); b.mag.position.copy(hl).add(v3); b.mag.quaternion.copy(qg); } }
+    if (b.tos9) { const u = b.tos9.t, w = smooth(0, .22, u) * (1 - smooth(.80, 1.02, u)), f = smooth(.44, .66, u); hl.lerp(at(v3, mix(.40, .16, f), mix(1.62, 1.50, f) + .16 * sin(f * PI), mix(-.34, .56, f)), w); }
     if (b.pointK > .01) { const w = b.pointK, y = b.look || 0; hl.lerp(at(v3, .185, 1.40, 0).add(v4.set(sin(y) * .52, .04 + .03 * sin(t * 9) * w, cos(y) * .52)), w); wl = 0; } if (b.browK > .01) { hl.lerp(v3.set(.055, .155, .155).applyQuaternion(qh).add(N.head.position), b.browK); }
     if (st > .4 && live) hl.lerp(at(v3, .26, 1.02, .24 + .05 * sin(t * 4)), st * .8); if (dn) hl.lerp(at(v3, .46, 1.02 + .03 * sin(t * 5), -.08), dn); if (dead) fallArms(); else if (b.tc?.hk > .01) HD.hands(b, { at, hr, hl, gun: G, qh, head: N.head.position, t, p });
     arm(B, 'R', -1, hr, pl(-.85, -.75 + k * .25, -.35), qg, 0, sh); pl(.55 - k * .25 + (b.browK || 0) * .6, -1, -.2); if (free * wr > .002) po.normalize().lerp(el9, free * min(1, wr)); arm(B, 'L', 1, hl, po, qg, 0, sh);

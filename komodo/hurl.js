@@ -9,9 +9,9 @@ export function clear() { if (f && me.held === f.b) { me.held = null; me.up = me
 /* a place to come down: dry, flat, inside the island, as far as it goes in that direction */
 function goal(x, z, a) { let best = null; for (let i = 0; i < 70; i++) { const w = a + rnd(-.7, .7) * (1 + i / 50), r = rnd(24, 46), X = x + sin(w) * r, Z = z + cos(w) * r; if (height(X, Z) < .8 || wet(X, Z) > -.3 || slope(X, Z) > .55 || !reach(X, Z)) continue; const sc = r - 16 * Math.abs(w - a); if (!best || sc > best.sc) best = { sc, X, Z }; } return best; }
 /* from: where the hand lets go. d: the damage of a bad landing. Returns false when there is nowhere to go */
-export function go(b, from, a, d, name) {
+export function go(b, from, a, d, name, part = 0) { // part: this share of your health a bad landing costs, in place of d
   const g = goal(from.x, from.z, a); if (!g || f) return false; const T = clamp(hyp(g.X - from.x, g.Z - from.z) / 21, 1.55, 2.1);
-  f = { b, d, name, t: 0, T, x: from.x, y: from.y, z: from.z, X: g.X, Z: g.Z, a: atan2(g.X - from.x, g.Z - from.z), ok: null }; me.held = b; me.inv = T + .5; me.stt = {}; me.tdir = 1; A.whoosh(); A.boom(.7); G.shake(1.3); G.stop(.22); G.say(me.pos, 'THROWN', '#ff7a55', 44, 3); BE.ring(from.x, from.z, 7, { c1: [1, .8, .55] });
+  f = { b, d, part, name, t: 0, T, x: from.x, y: from.y, z: from.z, X: g.X, Z: g.Z, a: atan2(g.X - from.x, g.Z - from.z), ok: null }; me.held = b; me.inv = T + .5; me.stt = {}; me.tdir = 1; A.whoosh(); A.boom(.7); G.shake(1.3); G.stop(.22); G.say(me.pos, 'THROWN', '#ff7a55', 44, 3); BE.ring(from.x, from.z, 7, { c1: [1, .8, .55] });
   Q.start({ title: 'Land on your feet', kind: 'beat', need: 1, lives: 0, v: 1 / (T - .10), b, hold: 1, fly: 1, color: '#7fd8ff', win: q => { if (f) f.ok = q.perfect ? 2 : 1; }, lose: () => { if (f) f.ok = 0; } }); fx.ring(g.X, g.Z, 3.4, [.5, .85, 1], T, { hold: 1 }); return true;
 }
 export function world(dt) {
@@ -21,6 +21,6 @@ export function world(dt) {
   /* first the giant gets small behind you, then you see where you are going to land */
   const s = smooth(.34, .62, u); me.cam9 = { x, y: .4 * S, z, yaw: q.a + PI * (1 - s) + .35 * sin(u * 5), pitch: mix(-.10, .42, s), d: 3.4 + 2.2 * S + 2.5 * smooth(0, .3, u), own: 1 }; G.E.fx.blur = max(G.E.fx.blur || 0, .4 * (1 - u));
   if (u < 1) return; f = null; me.held = null; me.cam9 = null; me.grip9 = undefined; me.up = me.vy = me.top = 0; if (Q.on() && Q.q.fly) Q.clear(); const c = [1, .82, .55]; G.puff(x, z, 34, { size: 2.2, s: 2.6, v: 2.4 }); G.scar?.(x, z, 3.2 + S, save ? 'crack' : 'crater', q.a, 1); G.smash?.(x, z, 3.4, sin(q.a), cos(q.a), { big: 1 }); fx.ring(x, z, 7 + S, c, .5); A.boom(1); A.slam();
-  if (save) { const p = q.ok > 1; me.inv = 1; me.vx = sin(q.a) * 11; me.vz = cos(q.a) * 11; G.landed(1.4); G.event(p ? 'perfect' : 'dodge'); G.say(me.pos, p ? 'PERFECT LANDING' : 'ON YOUR FEET', '#7fd8ff', p ? 46 : 36, 2.6); G.explode(x, z, 6 + S, G.might() * (p ? 3 : 1.6), 'beast', { idle: 1, src: 'Landings' }); BE.dome(x, z, 3 + S, { c1: [.5, .85, 1], c2: BE.GOLD, cracks: 7, cool: 3, stones: 14, dust: 1 }); G.rest(p ? 60 : 25); G.shake(1.2); }
-  else { me.inv = 0; G.shake(2); G.stop(.12); me.stun = max(me.stun, .8); me.tumble = me.tumbleT = .8; me.vx = sin(q.a) * 14; me.vz = cos(q.a) * 14; G.damage(q.d, q.b, 3); }
+  if (save) { const p = q.ok > 1; if (q.part && !p) { me.inv = 0; G.pure(q.part * .4, q.b, 0); } me.inv = 1; me.vx = sin(q.a) * 11; me.vz = cos(q.a) * 11; G.landed(1.4); G.event(p ? 'perfect' : 'dodge'); G.say(me.pos, p ? 'PERFECT LANDING' : 'ON YOUR FEET', '#7fd8ff', p ? 46 : 36, 2.6); G.explode(x, z, 6 + S, G.might() * (p ? 3 : 1.6), 'beast', { idle: 1, src: 'Landings' }); BE.dome(x, z, 3 + S, { c1: [.5, .85, 1], c2: BE.GOLD, cracks: 7, cool: 3, stones: 14, dust: 1 }); G.rest(p ? 60 : 25); G.shake(1.2); }
+  else { me.inv = 0; G.shake(2); G.stop(.12); me.stun = max(me.stun, .8); me.tumble = me.tumbleT = .8; me.vx = sin(q.a) * 14; me.vz = cos(q.a) * 14; if (q.part) G.pure(q.part, q.b, 3); else G.damage(q.d, q.b, 3); }
 }

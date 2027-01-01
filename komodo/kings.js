@@ -1,20 +1,21 @@
-// The four Kings: one attack each that a thick hide cannot soak, and one opening that has to be earned.
+// The five Kings: one attack each that a thick hide cannot soak, and one opening that has to be earned.
 //   Bone   the ram      a long run on his skull. Jump aside so that he hits a rock: he falls
 //   Storm  the lift     wings open, then a wind that carries you up. Shoot the open wings, or dash into the wind and pass under them
 //   Rot    three mouths left, right, middle. Three marks burst. Be gone for the last bite: that head sticks in the dirt
 //   Pale   the flank    he fades and bites from the side where the frost points. Dash at the last moment: he freezes
+//   Hollow the tear     three holes round you, he is in the one that glows. Go through it before he is out (hollow.js, all four of his attacks)
 // duel.js asks due() when he is free, big() starts it and step() moves him, so all other attacks stay in duel.js. Aim is locked early in every warning
 // (LOCK), so one dash is always enough. pure() in play.js takes a share of your health that toughness does not change.
 import * as T from 'three';
 import { V, STAGE, clamp, mix, smooth, rnd, height, wet, slide, near, things, clear, addSolid, dropSolid } from './island.js';
 import * as A from './sound.js'; import * as Q from './qte.js'; import * as SM from './smash.js'; import * as FR from './frost.js';
-import { topple, slip } from './duel.js'; import * as CU from './cunning.js';
+import { topple, slip } from './duel.js'; import * as CU from './cunning.js'; import * as RN from './reign.js'; import * as HK from './hollow.js';
 const { sin, cos, hypot: hyp, PI, abs, max, min, atan2 } = Math, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > PI) d -= 6.28318; if (d < -PI) d += 6.28318; return d; }, out = u => 1 - (1 - u) ** 3;
-const BONE = 0, STORM = 1, ROT = 2, PALE = 3, LOCK = .25, C = [[1, .42, .10], [.45, .82, 1], [.62, 1, .20], [.66, .92, 1]], NAME = ['ram', 'lift', 'mouths', 'flank'];
+const BONE = 0, STORM = 1, ROT = 2, PALE = 3, LOCK = .25, C = [[1, .42, .10], [.45, .82, 1], [.62, 1, .20], [.66, .92, 1], HK.C], NAME = ['ram', 'lift', 'mouths', 'flank', 'tear'];
 /* w: the warning, a: how long it lasts at most, r: how long he needs afterwards */
 export const MOVE = { ram: { w: 1.10, a: 1.35, r: .40 }, lift: { w: 1.0, a: .95, r: .50 }, mouths: { w: .95, a: .84, r: .60 }, flank: { w: 1.12, a: .20, r: .50 }, arrive: { w: 0, a: 1.7, r: .15 }, rage: { w: 0, a: 1.8, r: .10 } };
 let G, me, fx, E, slab = null; const slabs = [], caps = [], N = 14, m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = V(), s4 = V(), zero = new T.Matrix4().makeScale(0, 0, 0);
-export const init = g => { G = g; me = g.me; fx = g.fx; E = g.E; CU.init(g); };
+export const init = g => { G = g; me = g.me; fx = g.fx; E = g.E; CU.init(g); RN.init(g, { MOVE, C, grade, glow, head, raise, finish, open, tumble: () => tumble(), slip: b => slip(b), hurt: (b, k, push, f) => pure(b, k, push, f), word: (b, t) => { say(b, t); topple(b, 1.3, t); } }); };
 const at = b => [sin(b.yaw), cos(b.yaw)], dist = b => hyp(b.x - me.pos.x, b.z - me.pos.z), free = () => me.dash > 0 || me.leap || me.air > .4, late = () => G.time() - (me.dt9 ?? -9), hitR = b => .55 * b.size + .35 * me.size;
 const head = (b, i = 0) => { const y = b.body, h = i ? (y.heads9?.heads[i]?.head || y.b.head) : y.b.head; y.g.updateMatrixWorld(true); return h.localToWorld(V(0, -.02, .19)); }, kind = b => b.king9 ?? 0;
 const say = (b, t, c = '#ffd66b') => G.say(b, t, c, 36, 2.4 * b.size), glow = (b, k = 40, d = .3) => { const p = head(b); fx.flash(p.x, p.y, p.z, C[kind(b)], k, d); };
@@ -36,23 +37,24 @@ function backWall(b, wait = 0) { const a = atan2(me.pos.x - b.x, me.pos.z - b.z)
 const wallBehind = b => { const d = dist(b), a = atan2(me.pos.x - b.x, me.pos.z - b.z); return slabs.some(q => { const w = hyp(q.x - b.x, q.z - b.z); return w > d + .6 && w < d + 9 && abs(turn(a, atan2(q.x - b.x, q.z - b.z))) < .3; }); };
 /* ---------- what he has learned ---------- */
 /* grade: how much more he knows than the first King of the first island. It rises with the island, with your level and with every King that fell before him. From 1 on he borrows an attack from another King once he is angry, from 3 on two of them, and he waits less in between */
-const LEARN = [['flank', 'lift'], ['ram', 'flank'], ['lift', 'ram'], ['ram', 'lift']];
+const LEARN = [['flank', 'lift'], ['ram', 'flank'], ['lift', 'ram'], ['ram', 'lift'], ['flank', 'lift']];
 export const grade = b => max(0, (me.world - 1) * 1.5 + (me.level - 17) / 7 + (b.rank ?? 0) * .5);
 const known = b => { const g = grade(b), n = g < 1 ? 0 : g < 3 ? 1 : 2; return b.half9 || g >= 3 ? LEARN[kind(b)].slice(0, n) : []; };
 function borrow(b, d, R) { const q = b.du, l = known(b).filter(m => m !== q.last && d < { ram: 15, lift: R + 4, flank: R + 6 }[m]); if (!l.length || q.last !== NAME[kind(b)] && q.last !== 'slam' || rnd() > .55) return null; const m = l[rnd(l.length) | 0]; if (!(b.lern9 ||= {})[m]) { b.lern9[m] = 1; G.say(b, 'STOLEN MOVE', '#ffb45e', 32, 2.6 * b.size); G.tip('learn9', 'He stole a move', 'Later Kings use the attacks of the ones before them'); } return m; }
 /* ---------- when ---------- */
 export function due(b, d, off) {
   const q = b.du; if (!b.met9) { if (d > 20) return null; b.met9 = 1; q.bt = 3.4; return 'arrive'; } if (b.half9 === 1) { b.half9 = 2; return 'rage'; }
+  if (!Q.on() && !me.held && !(me.up > 0) && !me.ride9 && !me.air9 && !(b.open > 0) && abs(off) < 1.1) { const m = RN.pick(b, d); if (m) return m; }
   if (q.bt > 0 || Q.on() || me.held || me.up > 0 || me.ride9 || me.air9 || b.open > 0 || abs(off) > .7) return null; const k = kind(b), R = 1.42 * b.size + .8 * me.size, st9 = borrow(b, d, R); if (st9) return st9;
-  if (k === BONE) { if (d > 15) return null; if (walls(12) < 1 && q.last !== 'slam' && d < R + 1.5) return 'slam'; return 'ram'; } return d < [0, R + 4, R + 2.2, R + 6][k] ? NAME[k] : null;
+  if (k === BONE) { if (d > 15) return null; if (walls(12) < 1 && q.last !== 'slam' && d < R + 1.5) return 'slam'; return 'ram'; } return d < [0, R + 4, R + 2.2, R + 6, 17][k] ? NAME[k] : null;
 }
-const HINT = [['He lowers his skull', 'Stand in front of a rock and jump aside. If he hits it he falls'], ['His wings are open', 'Shoot him now, or dash into the wind'], ['Three bites', 'Be gone for the last one, then bite the stuck head'], ['He bites from the side', 'Frost shows the side. Dash at the last moment']];
-export function big(b, side, m = NAME[kind(b)]) { const q = b.du; b.met9 = 1; Object.assign(q, { m, big: 1, cu: 0, lead9: 0, t: 0, hit: 0, fx: 0, n9: 0, in9: 0, side: side ?? (rnd() < .5 ? 1 : -1), last: m, k: 1, slow: 0, x0: b.x, z0: b.z, px: me.pos.x, pz: me.pos.z, id9: (q.id9 || 0) + 1, end: 0, seen: 0, over: 0, low: 0, lost9: 0, b9: null, aim: null, aim9: null, at9: null }); b.firm = max(b.firm || 0, G.time() + 4); b.low9 = 0; b.state = MOVE[m].w ? 'aim' : 'fight'; b.t = MOVE[m].w; if (!MOVE[m].w) return; q.bt = (b.half9 ? 6.5 : 9.5) * (1 - .07 * min(5, grade(b))); b.sign9 = 1; if (m === NAME[kind(b)]) teach(b); }
+const HINT = [['He lowers his skull', 'Stand in front of a rock and jump aside. If he hits it he falls'], ['His wings are open', 'Shoot him now, or dash into the wind'], ['Three bites', 'Be gone for the last one, then bite the stuck head'], ['He bites from the side', 'Frost shows the side. Dash at the last moment'], ['He is under the ground', 'One hole glows. Dash or bite there before he comes out']];
+export function big(b, side, m = NAME[kind(b)]) { const q = b.du; b.met9 = 1; Object.assign(q, { m, big: 1, cu: 0, lead9: 0, t: 0, hit: 0, fx: 0, n9: 0, in9: 0, side: side ?? (rnd() < .5 ? 1 : -1), last: m, k: 1, slow: 0, x0: b.x, z0: b.z, px: me.pos.x, pz: me.pos.z, id9: (q.id9 || 0) + 1, end: 0, seen: 0, over: 0, low: 0, lost9: 0, b9: null, aim: null, aim9: null, at9: null }); b.firm = max(b.firm || 0, G.time() + 4); b.low9 = 0; b.state = MOVE[m].w ? 'aim' : 'fight'; b.t = MOVE[m].w; if (!MOVE[m].w) return; q.bt = (b.half9 ? 6.5 : 9.5) * (1 - .07 * min(5, grade(b))); b.sign9 = 1; if (RN.MOVE[m] || HK.MOVE[m] && m !== 'tear') q.bt = max(2.6, q.bt * .45); if (m === NAME[kind(b)]) teach(b); }
 const teach = b => G.tip('k9' + kind(b), ...HINT[kind(b)]);
 /* the two bodies keep apart, except while he runs, flies past or is mist */
-export const apart = b => { const q = b.du, t = q.t; return !q.big || q.m === 'mouths' || q.m === 'ram' && t < 1.1 && !me.ride9 || q.m === 'lift' && t < .6 || q.m === 'flank' && (t < .5 || q.over); };
+export const apart = b => { const q = b.du, t = q.t; return !q.big || q.m === 'tear' || q.m === 'echoes' || q.m === 'mouths' || q.m === 'ram' && t < 1.1 && !me.ride9 || q.m === 'lift' && t < .6 || q.m === 'flank' && (t < .5 || q.over); };
 /* for the pictures and the tests: how long until it lands, and where to go */
-export function tell(b) { const q = b.du; if (!q?.big || !MOVE[q.m]?.w || q.hit || q.over) return null; const d = dist(b), a = atan2(b.x - me.pos.x, b.z - me.pos.z), W = MOVE[q.m].w; const left = q.m === 'ram' ? (q.t < W ? W - q.t : 0) + max(0, d - 1.3 * b.size) / 13.5 : q.m === 'mouths' ? W + .35 * 2 - q.t : W - q.t; return { id: q.id9, m: q.m, left, dir: q.m === 'lift' ? a : q.m === 'mouths' ? a + PI : a + PI / 2 * q.side, shoot: q.m === 'lift' && q.t > .15 && q.t < W + .1 }; }
+export function tell(b) { const q = b.du; if (!q?.big || !MOVE[q.m]?.w || q.hit || q.over) return null; if (q.m === 'tear') return { id: q.id9, m: q.m, left: MOVE.tear.w - q.t + .12, dir: (q.fz ?? b.yaw) + PI / 2, hole: q.t > .8 && q.t < MOVE.tear.w - .1 && q.u9 ? q.u9.l[q.u9.k] : null }; const d = dist(b), a = atan2(b.x - me.pos.x, b.z - me.pos.z), W = MOVE[q.m].w; const left = q.m === 'ram' ? (q.t < W ? W - q.t : 0) + max(0, d - 1.3 * b.size) / 13.5 : q.m === 'mouths' ? W + .35 * 2 - q.t : W - q.t; return { id: q.id9, m: q.m, left, dir: q.m === 'lift' ? a : q.m === 'mouths' ? a + PI : a + PI / 2 * q.side, shoot: q.m === 'lift' && q.t > .15 && q.t < W + .1 }; }
 /* ---------- the opening he gives you ---------- */
 function open(b, t, what, word) { b.op9 = 1; b.op9k = what; b.opT = t + .7; b.opn = (b.opn || 0) + 1; topple(b, t, word, what === 'ice' ? 1.5 : 2.4); A.gong([0, 4, 7], .2); G.rest(24); }
 const bare = b => { if (b.fade9 !== undefined) b.fade9 = 1; };
@@ -62,7 +64,7 @@ const tumble = (t = .78, inv = 1.25) => { me.tumble = me.tumbleT = t; me.stun = 
 function finish(b, q, cool) { q.m = null; q.big = 0; q.late = 0; q.aim9 = q.at9 = null; q.cool = cool; b.state = 'fight'; bare(b); q.n++; }
 /* ---------- one frame of it. Gives back speed, how fast he turns, how fast his pose follows ---------- */
 export function step(b, dt, d, to, q, P9) {
-  const M = MOVE[q.m], S = b.size, [f, g] = at(b), k = kind(b), mad = b.half9 > 0, W = M.w; q.t += dt; const t = q.t, off = turn(b.yaw, to); let v = 0, tr = 0, fast = 12; const uw = clamp(t / (W || 1)); if (t >= W && b.state === 'aim') b.state = 'fight';
+  const M = MOVE[q.m], S = b.size, [f, g] = at(b), k = kind(b), mad = b.half9 > 0, W = M.w; q.t += dt; const t = q.t, off = turn(b.yaw, to); let v = 0, tr = 0, fast = 12; const uw = clamp(t / (W || 1)); if (RN.MOVE[q.m] || HK.MOVE[q.m]) return RN.step(b, dt, d, to, q, P9, finish); if (t >= W && b.state === 'aim') b.state = 'fight';
   if (q.m === 'ram') {
     if (t < W) { // three scrapes of the paw, weight going back, skull going down
       const u = out(clamp(uw * 1.5)), p = max(0, sin(uw * 9.42)); P9.crouch = 1.2 * u; P9.back = 1.35 * u; P9.down = .60 * u; P9.bite = -.95 * u; P9.paw = p * 1.1; P9.whip = sin(t * 11) * .5 * u; P9.shake = .25 * smooth(.6, .95, uw); P9.curve = .16 * sin(t * 6) * (1 - uw); v = d < 7 ? -3.4 * (1 - smooth(.5, .8, uw)) : -.8; tr = t < LOCK ? 7 : .10; fast = 13;
@@ -129,14 +131,15 @@ export function hurt(b, d, o) {
   d *= b.op9 ? 1.4 : .8; if (!b.half9 && b.hp - d < b.max * .5) { d = max(0, b.hp - b.max * .499); b.half9 = 1; } return CU.hurt(b, d, o);
 }
 /* ---------- the story: he arrives, half way he changes, and he falls ---------- */
-const LINE = ['The ground opens around him', 'The storm wakes in him', 'All his mouths are open now', 'The cold comes with him'];
+const LINE = ['The ground opens around him', 'The storm wakes in him', 'All his mouths are open now', 'The cold comes with him', 'The ground under him is gone'];
 function scene(b, dt, d, q, P9, t, mad, k, S, f, g) {
   const L = MOVE[q.m].a, u = t / L, r = smooth(.12, .3, u) * (1 - smooth(.78, 1, u)); let v = 0, tr = 3, fast = 11; const one = (n, at) => q.fx < n && t > at && (q.fx = n);
-  if (one(1, 0)) { if (mad) { G.banner(['The Bone King rages', 'The Storm King rages', 'The Rot King rages', 'The Pale King rages'][k], LINE[k]); rage(b); A.titan(.5); } else { A.cry.komodo(1); teach(b); } }
+  if (one(1, 0)) { if (mad) { G.banner(['The Bone King rages', 'The Storm King rages', 'The Rot King rages', 'The Pale King rages', 'The Hollow King rages'][k], LINE[k]); rage(b); A.titan(.5); } else { A.cry.komodo(1); teach(b); } }
   if (k === BONE) { P9.stand = u < .5 ? smooth(.08, .34, u) : 0; P9.gape = r; P9.paw = P9.stand; P9.down = u > .5 ? .5 * (1 - smooth(.62, .9, u)) : 0; P9.crouch = P9.down * 1.8; fast = u > .5 && u < .6 ? 34 : 11; if (one(2, L * .54)) { const x = b.x + f * .8 * S, z = b.z + g * .8 * S; G.wreck?.('slam', b, x, z); G.scar?.(x, z, 2.4 * S, 'crack', b.yaw, 1); A.slam(); A.fall(1); G.shake(1.4); fx.ring(x, z, 4 * S, C[k], .6); G.wave(x, z, 2.4 * S); ringOf(b, mad ? 5 : 4, 5, 10.5); } }
   if (k === STORM) { const h = mad ? 0 : max(0, 1 - t / .55); P9.hop = h * h * 1.9; P9.stand = max(r * .95, h > 0 ? .8 : 0); P9.gape = r; P9.paw = r; P9.lean = -.2 * r; if (one(2, mad ? .5 : .55)) { fx.sky(b.x, b.z, C[k], 1.3); A.thunder(1); A.slam(); G.shake(1.2); G.scar?.(b.x, b.z, 1.5 * S, 'burn', 0, 1); SM.gust(b.x, b.z, 2 * S, b.yaw); } for (let i = 0; i < (mad ? 5 : 2); i++) if (one(3 + i, .8 + i * .16)) { const a = i / 5 * 6.28 + 1, X = b.x + sin(a) * 4.6, Z = b.z + cos(a) * 4.6; fx.sky(X, Z, C[k]); A.zap(.7); G.scar?.(X, Z, 1, 'burn', 0, .8); } }
   if (k === ROT) { P9.stand = .3 * r; P9.gape = smooth(.5, .6, u) * (1 - smooth(.8, 1, u)); P9.rise = .6 * r; P9.shake = .4 * r; P9.throat = r; const h = b.body.heads9?.heads; for (let i = 0; i < 3; i++) if (one(2 + i, .15 + i * .32)) { if (i < 2 && h?.[i + 1]) h[i + 1].hiss = 1.3; A.cry.komodo(.7); A.hiss(.5, .6, 1700 - i * 500, .8, 500); const p = head(b, [1, 2, 0][i]); fx.burst(p.x, p.y, p.z, C[k], 26, { v: 3, up: 1, g: 6, size: .22 }); fx.flash(p.x, p.y, p.z, C[k], 60, .4); } if (one(6, 1.15)) { for (let i = 0; i < (mad ? 6 : 3); i++) { const a = i * 1.05 + 1, w = i % 2 ? 3.2 : 1.8; G.scar?.(b.x + sin(a) * w, b.z + cos(a) * w, 1.5, 'venom', a, 1); } fx.boom(b.x, b.z, mad ? 4 : 2.6, C[k]); G.shake(.8); } }
   if (k === PALE) { b.fade9 = mad ? 1 - .8 * sin(PI * clamp(t / 1.0)) : smooth(0, 1.15, t); P9.crouch = .5 * (1 - r); P9.stand = mad ? .7 * smooth(.55, .7, u) * (1 - smooth(.85, 1, u)) : 0; P9.gape = r * .9; P9.rise = .35 * r; v = mad ? 0 : 2.2 * (1 - smooth(.5, .7, u)); for (let i = 0; i < 6; i++) if (one(2 + i, .1 + i * .15)) { const a = i * 1.05, w = mad ? 2.6 : .6; G.scar?.(b.x + sin(a) * w, b.z + cos(a) * w, 1, 'frost', a, 1); fx.spike(b.x + sin(a) * w * 1.4, b.z + cos(a) * w * 1.4, mad ? 1.1 : .6, 1.6); A.crack?.(1); } if (one(9, 1.1)) { fx.boom(b.x, b.z, 2.6, C[k]); A.cry.komodo(1); G.shake(.7); } }
+  if (k === HK.KING) HK.scene(b, t, mad, P9, r, one);
   if (t > L) finish(b, q, .5); return [v, tr, fast];
 }
 /* half way: his eyes and his marks burn, and they stay like that */
@@ -148,6 +151,7 @@ export function fell(b) {
   if (k === BONE) { A.fall(1); G.scar?.(x, z, 2.6 * S, 'crack', b.yaw, 1); slabs.slice().forEach((q, i) => go.push([.35 + i * .22, () => { drop(q); G.shake(.4); }])); }
   if (k === STORM) for (let i = 0; i < 6; i++) go.push([.1 + i * .28, () => { const a = i * 2.4, w = i ? rnd(2, 6) : 0; fx.sky(x + sin(a) * w, z + cos(a) * w, C[k], i ? 1 : 1.5); A.thunder?.(.8); G.shake(.5); }]);
   if (k === ROT) for (let i = 0; i < 4; i++) go.push([.2 + i * .35, () => { const a = i * 1.7; fx.boom(x + sin(a) * S, z + cos(a) * S, 2 + .5 * i, C[k]); G.scar?.(x + sin(a) * 1.4 * S, z + cos(a) * 1.4 * S, 1.6, 'venom', a, 1); A.hiss(.5, .7, 900, .8, 200); }]);
+  if (k === HK.KING) HK.fell(b, go);
   if (k === PALE) for (let i = 0; i < 14; i++) go.push([.12 * i, () => { const a = i * 2.4, w = .5 + i * .22; fx.spike(x + sin(a) * w, z + cos(a) * w, rnd(.7, 1.4), 2.6); G.scar?.(x + sin(a) * w, z + cos(a) * w, 1, 'frost', a, 1); if (i % 3 === 0) A.crack?.(1); }]); coda = { t: 0, go };
 }
 let coda = null;
@@ -167,9 +171,9 @@ export function tick(dt, kingNow) {
   for (const q of slabs.slice()) { q.t += dt; if (q.t < 0) continue; if (!q.o && q.t > .06) { if (hyp(q.x - me.pos.x, q.z - me.pos.z) < .9 + .4 * me.size) { drop(q, 0, 0, 0); continue; } q.o = addSolid(q.x, q.z, .72 * q.s, 'slab'); G.puff(q.x, q.z, 9, { size: 1.2, s: .8, v: 1.5 }); G.scar?.(q.x, q.z, 1.5, 'crack', q.a, .9); A.play('rock', .5, 1.2); } if (q.t > 75) { if (q.t > 77) { drop(q, 0, 0, 0); continue; } } else if (q.t > .6 && q.on) continue; const u = min(1, q.t / .34), up = q.t < .34 ? 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : 1 - smooth(75, 77, q.t); q.on = q.t > .6 && q.t < 75; const R = q.s * .95 / slab.r; slab.setMatrixAt(q.i, m4.compose(v4.set(q.x, height(q.x, q.z) + (1.45 * up - 1.80) * q.s /* the stone has its foot at 0. It stands a third of a metre deep */, q.z), q4.setFromEuler(e4.set(q.l, q.a, q.l * .7)), s4.set(R * .82, R * 1.75, R * .55))); slab.instanceMatrix.needsUpdate = true; }
   for (const c of caps.slice()) { c.t += dt; if (c.t > 60) { E.scene.remove(c.c); caps.splice(caps.indexOf(c), 1); continue; } if (c.n < 9) { c.vy -= 13 * dt; c.p.x += c.vx * dt; c.p.y += c.vy * dt; c.p.z += c.vz * dt; const y = height(c.p.x, c.p.z) + .07 * c.s; if (c.p.y < y) { c.p.y = y; if (abs(c.vy) > 1) { A.gong([12 - c.n * 2], .16 / (1 + c.n)); G.puff(c.p.x, c.p.z, 3, { size: .7 }); } c.vy *= -.42; c.vx *= .72; c.vz *= .72; c.w.multiplyScalar(.62); c.n++; } q4.setFromEuler(e4.set(c.w.x * dt, c.w.y * dt, c.w.z * dt)); c.q.premultiply(q4); c.c.quaternion.copy(c.q); c.c.position.copy(c.o).multiplyScalar(-c.s).applyQuaternion(c.q).add(c.p); } if (rnd() < dt * 5) fx.spark(c.p.x, c.p.y + .1, c.p.z, [1, .8, .3], { v: .2, up: .8, size: .2, life: .8 }); }
   if (coda) { coda.t += dt; coda.go = coda.go.filter(([t, f]) => t > coda.t || (f(), 0)); if (!coda.go.length) coda = null; }
-  CU.tick(dt, kingNow);
+  CU.tick(dt, kingNow); RN.world(dt); HK.world(dt, kingNow); if (b && (b.hy > 0 || b.air > 0) && b.du?.m !== 'dive' && !HK.MOVE[b.du?.m]) b.hy = b.air = 0;
 }
-export function clear9() { for (const q of slabs.slice()) drop(q, 0, 0, 0); for (const c of caps) E.scene.remove(c.c); caps.length = 0; coda = null; me.ride9 = me.air9 = me.thru9 = me.burst9 = null; me.lift9 = 0; me.slow9 = 0; wipe(); CU.clear9(); }
+export function clear9() { for (const q of slabs.slice()) drop(q, 0, 0, 0); for (const c of caps) E.scene.remove(c.c); caps.length = 0; coda = null; me.ride9 = me.air9 = me.thru9 = me.burst9 = null; me.lift9 = 0; me.slow9 = 0; wipe(); CU.clear9(); RN.clearAll(); HK.clear(); }
 /* for warm.js: the slabs once, before the first King */
 export function sample() { stone(); slab.setMatrixAt(0, m4.makeTranslation(me.pos.x, height(me.pos.x, me.pos.z) - 30, me.pos.z)); return () => { slab.setMatrixAt(0, zero); slab.instanceMatrix.needsUpdate = true; }; }
 export { open as openUp, finish, C }; // for cunning.js
