@@ -14,7 +14,7 @@ const path = (l, t, out) => { let i = 0; while (i < l.length - 2 && t > l[i + 1]
 export const kick = s => s < 0 ? 0 : s < .035 ? s / .035 : exp(-(s - .035) * 7.5) * cos((s - .035) * 8.5);
 /* how far the barrel climbs after a shot */
 const climb = s => smooth(0, .11, s) * (1 - smooth(.24, .62, s));
-export const KICK = { rifle: [.30, .09, 1], net: [.22, .07, .8], captain: [.40, .13, 1.55], gunner: [.05, .035, .5], thrower: [.05, .03, .45] }, LOAD = 2.7;
+export const KICK = { rifle: [.30, .09, 1], net: [.22, .07, .8], captain: [.40, .13, 1.55], gunner: [.05, .035, .5], sniper: [.42, .12, 1.5], thrower: [.05, .03, .45] }, LOAD = 2.7;
 /* hand on the bolt, in the space of the gun: [seconds after the shot, x, y, z] */
 const BOLT = [[.40, -.02, -.085, -.14], [.56, -.06, .035, .00], [.62, -.07, .055, .00], [.71, -.07, .05, -.13], [.78, -.07, .05, -.12], [.88, -.06, .045, .00], [1.02, -.02, -.085, -.14]], BOLT2 = BOLT.map(q => [q[0] + 1.42, q[1], q[2], q[3]]);
 /* the warlock. hand x y z, staff turn x y z, how far the staff slides through the hand, other hand x y z, chest down, chest turn, head down, knees */
@@ -35,7 +35,7 @@ export function arm(B, s, z, H, pole, hq, hw, up = 0, full = .992) {
   ua.position.copy(A); ua.quaternion.setFromUnitVectors(v3.copy(R['la' + s]).sub(R['ua' + s]).normalize(), v4.copy(el).sub(A).normalize()); la.position.copy(el); la.quaternion.setFromUnitVectors(v3.copy(R['ha' + s]).sub(R['la' + s]).normalize(), v4.copy(wr).sub(el).normalize()); ha.position.copy(wr); ha.quaternion.copy(la.quaternion); if (hw) ha.quaternion.slerp(hq, hw);
 }
 /* where the hands close around each gun, seen from the gun. Right: y, z and the way of the grip (y, z). Left: y, z at rest, z when he aims */
-const GRIP = { rifle: [-.080, -.132, .95, .30, -.024, .205, .175], net: [-.088, -.079, .90, .44, -.044, .190, .178], captain: [-.074, -.132, .95, .30, -.034, .215, .190], gunner: [-.088, -.075, .92, .38, -.040, .330, .320], thrower: [-.082, -.052, .94, .34, -.036, .250, .240] }, fw = V(), fo = V(), qf = Q(), q0 = Q();
+const GRIP = { rifle: [-.080, -.132, .95, .30, -.024, .205, .175], net: [-.088, -.079, .90, .44, -.044, .190, .178], captain: [-.074, -.132, .95, .30, -.034, .215, .190], gunner: [-.088, -.075, .92, .38, -.040, .330, .320], sniper: [-.086, -.054, .95, .31, -.036, .300, .290], thrower: [-.082, -.052, .94, .34, -.036, .250, .240] }, fw = V(), fo = V(), qf = Q(), q0 = Q();
 /* a closed fist has its hole 7 cm below the wrist, thumb side in front: turn the hand until the grip runs through the hole, then put the wrist where that takes it */
 function grab(B, s, z, H, far, y, l, ay, az, pole, up) {
   const h = B.b['ha' + s].quaternion; qf.setFromUnitVectors(fo.set(0, 0, 1).applyQuaternion(h), v1.set(0, ay, az).normalize().applyQuaternion(qg)); const n = max(qf.angleTo(q0), 1e-4); qf.slerp(q0, 1 - min(n, 1.2) / n * (1 - smooth(2.2, 2.9, n))).multiply(h); // a wrist turns 70 degrees at most, and not at all where both ways round are equally far

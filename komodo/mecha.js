@@ -3,10 +3,10 @@
 import * as T from 'three';
 import { V, clamp, mix, smooth, rnd, height, wet, slope, slide, clear as free } from './island.js';
 import { lit } from './engine.js'; import { KIN, Body } from './beasts.js'; import { plate, prof, cyl, zc, xc, tube, M4, coat, hot } from './armor.js';
-import * as A from './sound.js'; import * as Q from './qte.js'; import * as GI from './giants.js'; import * as EN from './entry.js'; import * as C0 from './titan.js'; import * as HU from './hurl.js'; import * as BE from './beam.js';
+import * as A from './sound.js'; import * as Q from './qte.js'; import * as GI from './giants.js'; import * as EN from './entry.js'; import * as C0 from './titan.js'; import * as HU from './hurl.js'; import * as BE from './beam.js'; import * as BU from './buster.js';
 const { sin, cos, hypot: hyp, PI, atan2, max, min, abs, exp, acos } = Math, { key, turn, ease } = GI, $ = i => document.getElementById(i);
 const SIZE = 4.2, FIRE = [1, .52, .12], SPARK = [1, .72, .30], RED = [1, .16, .05], CYAN = [.35, .85, 1];
-let G, me, fx, paint, now9 = null; export const init = g => { G = g; me = g.me; fx = g.fx; };
+let G, me, fx, paint, now9 = null; export const init = g => { G = g; me = g.me; fx = g.fx; BU.init(g); };
 /* the paint of each model of the machine: plates, trim. The name is written on its chest */
 const MARKS = [[[.80, .40, .035], [.05, .045, .045], 'MK I'], [[.60, .61, .58], [.04, .30, .11], 'MK II'], [[.045, .045, .055], [.62, .03, .02], 'MK III'], [[.30, .035, .03], [.85, .55, .10], 'MK IV']];
 export const NAMES = ['The Harvester', 'Harvester Mark II', 'Harvester Mark III', 'Harvester Mark IV'];
@@ -14,6 +14,7 @@ export const mark = n => min(MARKS.length, max(1, n | 0));
 
 /* ---- the body. Rest pose: it stands straight, arms down, front is z, its left is x ---- */
 const HIP = 1.0, L1 = .45, L2 = .43, ANK = .15, HX = .24, SX = .58, SY = 1.62, UA = .42, FA = .42;
+const LG0 = { HX, L1, L2, ANK }; /* a machine with other legs brings its own b.LG, see buster.js */
 const AT = { hip: [0, HIP, 0], chest: [0, 1.16, 0], head: [0, 1.92, .10], core: [0, 1.50, -.36], plC: [0, 1.30, .22], plL: [SX + .04, SY + .06, 0], plR: [-SX - .04, SY + .06, 0], uaL: [SX, SY, 0], faL: [SX, SY - UA, 0], c0: [SX + .10, SY - UA - FA, .06], c1: [SX - .10, SY - UA - FA, .06], c2: [SX, SY - UA - FA, -.10], gun: [SX + .20, SY - UA - .22, 0], uaR: [-SX, SY, 0], faR: [-SX, SY - UA, 0], saw: [-SX, SY - UA - FA - .10, .02] };
 for (const [s, x] of [['L', HX], ['R', -HX]]) { AT['th' + s] = [x, HIP - .04, 0]; AT['sh' + s] = [x, HIP - .04 - L1, 0]; AT['ft' + s] = [x, ANK, 0]; }
 /* every part: [bone, shape, place, what it is (0 plate, 1 steel, 2 dark, 3 trim)] */
@@ -74,7 +75,7 @@ export function rise(n = 1) {
   shape(); const w0 = me.yaw, R = 17, [q, M] = EN.meet(w0, R), P = M || [me.pos.x, me.pos.z], X = P[0] + sin(q.a) * R, Z = P[1] + cos(q.a) * R, b = G.make('mecha', X, Z, { size: SIZE }), k = mark(n); G.tame(b, 1.25 + .12 * (n - 1)); dress(k); b.title = NAMES[k - 1]; b.mk9 = k; b.meet9 = M; b.home9 = [X, Z]; b.vy = height(X, Z); b.yaw = q.a + PI; b.state = 'rise'; b.leg = b.legM = b.max * .12; b.cool = 1; b.phase = 1; b.falls = 0; b.torn = 2; b.hop9 = 0; b.sp9 = 0; b.heat9 = .25; b.fl9 = null; b.fedMe = 1;
   fit(b); stage(b); now9 = b; return b;
 }
-export const snout = b => [b.x + sin(b.yaw) * b.size * .4, b.z + cos(b.yaw) * b.size * .4];
+export const snout = b => b.bus9 ? BU.snout(b) : [b.x + sin(b.yaw) * b.size * .4, b.z + cos(b.yaw) * b.size * .4];
 function fit(b) {
   const B = b.body, boss = b.K.boss; B.mesh.frustumCulled = false; if (!paint) ready9(); B.mesh.material = boss ? paint : paintB; for (const e of B.eyes) e.visible = false; b.rig9 = rig(); b.P9 = { ...REST }; b.o9 = { ...REST }; b.k9 = 8; b.off9 = {};
   const lamp = (bn, g, c, x, y, z, rx = 0) => { const m = new T.Mesh(g, hot(c, 1)); m.position.set(x, y, z); m.rotation.x = rx; m.userData.c = c; B.b[bn].add(m); return m; }; b.lit9 = { eye: lamp('head', new T.BoxGeometry(.205, .030, .02), [5, .5, .1], 0, .026, .186), core: lamp('core', new T.CircleGeometry(.15, 26), [1, .5, .12], 0, 0, -.062, PI), jets: ['L', 'R'].map(s => lamp('sh' + s, new T.CircleGeometry(.055, 14), [1, .55, .15], 0, -.362, -.17, PI / 2)), pod: [1, -1].map(s => lamp('chest', new T.SphereGeometry(.022, 10, 8), [4, 2.2, .3], s * .36, .915, -.24)) }; for (const s of [1, -1]) lamp('chest', new T.CircleGeometry(.036, 16), [6, 5, 3.2], s * .33, .355, .385, -.30);
@@ -82,12 +83,13 @@ function fit(b) {
   const dec = new T.Mesh(new T.PlaneGeometry(.36, .18), plateOf()); dec.position.set(0, -.04, .074); dec.rotation.x = .136; B.b.plC.add(dec); b.F9 = [1, -1].map(s => { const p = at(b, s * HX * 1.25, 0, 0); return { s, x: p.x, z: p.z, y: ground(p.x, p.z), yaw: b.yaw, u: 1 }; }); GI.ready(B);
 }
 /* for warm.js: every material once, on a body with bones and on a loose part */
-export function warm() { shape(); if (!paint) ready9(); const b = new Body('mecha'); b.mesh.material = paint; b.mesh.frustumCulled = false; for (const e of b.eyes) e.visible = false; const box = new T.BoxGeometry(.1, .1, .1); box.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72).fill(1), 3)); return [b.g, new T.Mesh(box, paintB), new T.Mesh(new T.PlaneGeometry(.1, .1), pane()), new T.Mesh(new T.PlaneGeometry(.1, .1), plateOf()), new T.Mesh(new T.CircleGeometry(.05, 6), hot([1, 1, 1], 1))]; }
+export function warm() { shape(); if (!paint) ready9(); const b = new Body('mecha'); b.mesh.material = paint; b.mesh.frustumCulled = false; for (const e of b.eyes) e.visible = false; const box = new T.BoxGeometry(.1, .1, .1); box.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(72).fill(1), 3)); return [...BU.warm(), b.g, new T.Mesh(box, paintB), new T.Mesh(new T.PlaneGeometry(.1, .1), pane()), new T.Mesh(new T.PlaneGeometry(.1, .1), plateOf()), new T.Mesh(new T.CircleGeometry(.05, 6), hot([1, 1, 1], 1))]; }
 /* close enough for the jaws: its legs, or all of it when it kneels */
-export function reach9(b, x, z, r) { if (b.state === 'rise' || b.hop9 > 3) return 0; if (hyp(b.x - x, b.z - z) < r + (b.state === 'down' || b.stuck9 > 0 ? .62 : .42) * b.size) return 1; for (const f of b.F9) if (f.y - me.pos.y < 2 && hyp(f.x - x, f.z - z) < r + .24 * b.size) return 1; return 0; }
+export function reach9(b, x, z, r) { if (b.bus9) return BU.reach9(b, x, z, r); if (b.state === 'rise' || b.hop9 > 3) return 0; if (hyp(b.x - x, b.z - z) < r + (b.state === 'down' || b.stuck9 > 0 ? .62 : .42) * b.size) return 1; for (const f of b.F9) if (f.y - me.pos.y < 2 && hyp(f.x - x, f.z - z) < r + .24 * b.size) return 1; return 0; }
 export const steel9 = () => coat({ a: 0xffffff, grime: .50, low: .26, seams: 1 }, { value: 0 }, { vertexColors: true, roughness: .50, metalness: .32 }); let paintB; const ready9 = () => { plateOf(); paint = steel9(); paintB = steel9(); };
 const behind = b => abs(turn(b.yaw, atan2(me.pos.x - b.x, me.pos.z - b.z))) > 2.0;
-export function hurt(b, d) { if (!b.K.boss) return b.stuck9 > 0 || behind(b) ? d * 1.4 : d; if (b.state === 'rise' || b.away) return 0; if (b.state === 'down') return d * 2; d *= .64; if (b.stuck9 > 0) d *= 1.5; if (behind(b)) { d *= 1.35; if (G.time() - (b.ws9 || -9) > 4) { b.ws9 = G.time(); G.say(on(b, 'core'), 'REACTOR HIT', '#ffb45e', 30, 2); } } b.leg -= d; const p = on(b, behind(b) ? 'core' : 'hip'); fx.burst(p.x + rnd(-1, 1), p.y + rnd(-2, 0), p.z + rnd(-1, 1), SPARK, 9, { v: 6, up: 3, g: 14, size: .16, life: .5 }); if (b.leg <= 0) fall(b); return d; }
+export const paintBig = () => { shape(); if (!paint) ready9(); return paint; }, decal9 = t => lit(new T.MeshStandardMaterial({ map: t, transparent: true, roughness: .7, metalness: .1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+export function hurt(b, d) { if (b.bus9) return BU.hurt(b, d); if (!b.K.boss) return b.stuck9 > 0 || behind(b) ? d * 1.4 : d; if (b.state === 'rise' || b.away) return 0; if (b.state === 'down') return d * 2; d *= .64; if (b.stuck9 > 0) d *= 1.5; if (behind(b)) { d *= 1.35; if (G.time() - (b.ws9 || -9) > 4) { b.ws9 = G.time(); G.say(on(b, 'core'), 'REACTOR HIT', '#ffb45e', 30, 2); } } b.leg -= d; const p = on(b, behind(b) ? 'core' : 'hip'); fx.burst(p.x + rnd(-1, 1), p.y + rnd(-2, 0), p.z + rnd(-1, 1), SPARK, 9, { v: 6, up: 3, g: 14, size: .16, life: .5 }); if (b.leg <= 0) fall(b); return d; }
 const loose = b => { if (!b.grip) return; b.grip = 0; me.cam9 = null; me.grip9 = undefined; if (Q.on() && Q.q.b === b) Q.clear(); if (me.held === b) { me.held = null; me.vy = 0; } };
 function fall(b) { loose(b); b.state = 'down'; b.t = 7.2; b.falls++; b.leg = b.legM = b.max * (.13 + .02 * b.falls); b.act = null; b.hop9 = 0; b.away = 0; b.stuck9 = 0; b.fell9 = 0; b.sp9 = 0; b.foot9 = null; A.boom(.6); A.hiss(.7, 1.6, 2600, .5, 200); G.shake(1); G.banner(b.falls === 1 ? 'Its legs gave out' : 'It is down again', 'The reactor is open. Everything hits twice as hard'); }
 /* plates that fly off: they shrink on the body and a copy of them lands in the grass */
@@ -140,6 +142,7 @@ function held(b, a, dt, o) { const z = me.size, t = HOLD.t += dt; HOLD.k = max(0
 const plant = b => { for (const f of b.F9) { const p = at(b, f.s * HX * 1.25, 0, 0); f.x = p.x; f.z = p.z; f.y = ground(p.x, p.z); f.yaw = b.yaw; f.u = 1; } };
 
 export function step(b, dt, d) {
+  if (b.bus9) return BU.step(b, dt, d);
   if (!b.K.boss) return stepBot(b, dt, d);
   if (!['rise', 'down', 'fight'].includes(b.state)) b.state = 'fight'; b.t -= dt; b.cool -= dt; b.stuck9 = max(0, (b.stuck9 || 0) - dt); b.open = 0; const S = b.size, to = atan2(me.pos.x - b.x, me.pos.z - b.z), live = G.playing() && !(me.ghost > 0), o = Object.assign(b.o9, REST); b.k9 = 8; b.sp9 = ease(b.sp9, .12, 2, dt); b.gs9 = 0; b.heat9 = .2 + .12 * b.phase; b.jet9 = ease(b.jet9 || 0, 0, 6, dt); b.vy = ease(b.vy, height(b.x, b.z), 8, dt); b.speed = 0;
   if (b.state === 'rise') { EN.step(b, dt, o); return; } b.hid9 = 0;
@@ -153,18 +156,19 @@ export function step(b, dt, d) {
 }
 /* nobody walks through its legs */
 function wall(b, dt) { if (me.dash > 0 || me.leap || me.held || b.hop9 > 2) return; const S = b.size; for (const [x, z, r] of [[b.x, b.z, b.state === 'down' ? .42 : .24], ...b.F9.map(f => [f.x, f.z, .17])]) { const dx = me.pos.x - x, dz = me.pos.z - z, l = hyp(dx, dz) || .01, R = r * S + .26 * me.size; if (l < R) { const k = (R - l) / l * min(1, dt * 14); me.pos.x += dx * k; me.pos.z += dz * k; } } }
-export function world(dt) { rockets(dt); debris(dt); boxes(dt); }
-export function clearAll() { for (const q of rk) { q.on = 0; q.m.visible = false; } for (const q of bits) G.E.scene.remove(q.m); bits.length = 0; if (box) { G.E.scene.remove(box.g); box = null; } if (now9) { now9 = null; } }
+export function world(dt) { rockets(dt); debris(dt); boxes(dt); BU.world(dt); }
+export function clearAll() { BU.clearAll(); for (const q of rk) { q.on = 0; q.m.visible = false; } for (const q of bits) G.E.scene.remove(q.m); bits.length = 0; if (box) { G.E.scene.remove(box.g); box = null; } if (now9) { now9 = null; } }
 
 /* ---- every picture ---- */
-function legs(b, dt) {
-  const S = b.size, R = b.rig9, P = b.P9, c = cos(b.yaw), s = sin(b.yaw), v = b.speed || 0, air = b.hop9 > .4 || b.air9; b.F9.forEach((f, i) => { const h = b.foot9?.i === i ? b.foot9 : null, H = at(b, f.s * HX * 1.25, 0, .04, v0).clone(); if (air) { const p = at(b, f.s * HX * 1.1, 0, b.act?.k === 'dash' ? -.25 - f.s * .12 : -.08, v0), k = 1 - exp(-14 * dt); f.x += (p.x - f.x) * k; f.z += (p.z - f.z) * k; f.y = b.vy + b.hop9 + (b.hop9 > .4 ? .02 : .10) * S; f.yaw = b.yaw; f.u = 1; return; } if (h) { const k = 1 - exp(-16 * dt); f.x += (h.x - f.x) * k; f.z += (h.z - f.z) * k; f.y = ground(f.x, f.z) + h.y; f.u = 1; return; }
+export function legs(b, dt) {
+  const { HX, L1, L2, ANK } = b.LG || LG0, S = b.size, R = b.rig9, P = b.P9, c = cos(b.yaw), s = sin(b.yaw), v = b.speed || 0, air = b.hop9 > .4 || b.air9; b.F9.forEach((f, i) => { const h = b.foot9?.i === i ? b.foot9 : null, H = at(b, f.s * HX * 1.25, 0, .04, v0).clone(); if (air) { const p = at(b, f.s * HX * 1.1, 0, b.act?.k === 'dash' ? -.25 - f.s * .12 : -.08, v0), k = 1 - exp(-14 * dt); f.x += (p.x - f.x) * k; f.z += (p.z - f.z) * k; f.y = b.vy + b.hop9 + (b.hop9 > .4 ? .02 : .10) * S; f.yaw = b.yaw; f.u = 1; return; } if (h) { const k = 1 - exp(-16 * dt); f.x += (h.x - f.x) * k; f.z += (h.z - f.z) * k; f.y = ground(f.x, f.z) + h.y; f.u = 1; return; }
     if (f.u >= 1) { const e = b.F9[1 - i], far = hyp(H.x + s * v * .22 - f.x, H.z + c * v * .22 - f.z), tn = abs(turn(f.yaw, b.yaw)); if ((far > .30 * S || tn > .55) && (e.u >= 1 || e.u > .92) && !(b.foot9 && b.foot9.i !== i)) { f.u = 0; f.sx = f.x; f.sz = f.z; f.sa = f.yaw; f.w = clamp(far / (.30 * S)); f.d = (v ? .44 : .36) * (S > 3 ? 1 : .5); } else f.y = ground(f.x, f.z); }
     if (f.u < 1) { f.u = min(1, f.u + dt / f.d); const u = f.u, e = u * u * (3 - 2 * u), tx = H.x + s * v * .24, tz = H.z + c * v * .24; f.x = mix(f.sx, tx, e); f.z = mix(f.sz, tz, e); f.yaw = f.sa + turn(f.sa, b.yaw) * e; f.y = mix(ground(f.sx, f.sz), ground(tx, tz), e) + sin(u * PI) * .17 * S; if (u >= 1) { const dd = hyp(me.pos.x - f.x, me.pos.z - f.z), k = clamp(1.2 - dd / 45) * (S > 3 ? 1 : .22); G.shake(.30 * k); A.real('mecha_step', .9 * k, () => { A.boom(.22 * k); A.play('rock', .22 * k, .6); }); G.puff(f.x, f.z, 10, { size: S > 3 ? 1.4 : .5, s: S > 3 ? 1.4 : .4 }); G.scar?.(f.x, f.z, .9, 'foot', b.yaw, .7); P.hy -= .022; } } });
   const root = R.root; root.updateMatrixWorld(true); b.F9.forEach((f, i) => { const n = f.s > 0 ? 'L' : 'R', dx = f.x - b.x, dz = f.z - b.z, tx = (dx * c - dz * s) / S, tz = (dx * s + dz * c) / S, ty = (f.y - b.vy - b.hop9) / S + ANK; const h = v0.set(f.s * HX, -.04, 0).applyMatrix4(R.hip.matrixWorld), D = v1.set(tx - h.x, ty - h.y, tz - h.z); let l = D.length(); D.divideScalar(l); l = clamp(l, .2, L1 + L2 - .004); const a = acos(clamp((L1 * L1 + l * l - L2 * L2) / (2 * L1 * l), -1, 1)), F = v2.set(f.s * .12, 0, 1); F.addScaledVector(D, -F.dot(D)).normalize(); const K = V().copy(D).multiplyScalar(cos(a)).addScaledVector(F, sin(a)), kx = h.x + K.x * L1, ky = h.y + K.y * L1, kz = h.z + K.z * L1, E = V(h.x + D.x * l - kx, h.y + D.y * l - ky, h.z + D.z * l - kz).normalize(); aimed(R['th' + n], h, K); aimed(R['sh' + n], V(kx, ky, kz), E); const ft = R['ft' + n]; ft.position.set(kx + E.x * L2, ky + E.y * L2, kz + E.z * L2); ft.rotation.set(air ? .5 : 0, turn(b.yaw, f.yaw), 0); });
 }
 const Y9 = V(), Z9 = V(), X9 = V(); function aimed(o, p, d) { Y9.copy(d).negate(); X9.set(1, 0, 0).addScaledVector(Y9, -Y9.x).normalize(); Z9.crossVectors(X9, Y9); m0.makeBasis(X9, Y9, Z9); o.position.copy(p); o.quaternion.setFromRotationMatrix(m0); }
 export function pose(b, dt, time) {
+  if (b.bus9) return BU.pose(b, dt, time);
   const g = b.body.g, P = b.P9, R = b.rig9, S = b.size; if (b.hid9) g.visible = false; if (b.dead) { if (!b.K.boss) { wreck(b); g.visible = false; return; } dying(b, dt); } if (!b.K.boss) { g.visible = hyp(b.x - me.pos.x, b.z - me.pos.z) < 140; if (!g.visible) return; } const o = b.o9; for (const k in REST) P[k] = ease(P[k], o[k], b.k9, dt); g.position.set(b.x, b.vy + b.hop9, b.z); g.rotation.set(0, b.yaw, 0); g.scale.setScalar(S); const br = .008 * sin(time * 1.7), w = b.fl9, wc = w ? key(G.time() - w.at, [[0, 0], [.08, 1, 2], [.4, 0]]) * .10 : 0;
   R.hip.position.set(0, P.hy + br, P.hz); R.hip.rotation.set(P.lean * .45, P.tw * .22, P.roll); R.chest.rotation.set(P.lean * .55 + P.cp - wc, P.tw * .78 + wc * (w?.s || 0) * 2, -P.roll * .5); R.head.rotation.set(P.hp - P.lean * .7, clamp(P.hd - P.tw * .8, -1.2, 1.2) + (b.state === 'fight' && !b.act ? .12 * sin(time * 1.1) : 0), 0);
   R.uaR.rotation.set(-P.rp, P.ry, -P.ra); R.faR.rotation.set(-P.re, 0, 0); R.uaL.rotation.set(-P.lp, P.ly, P.la); R.faL.rotation.set(-P.le, 0, 0); R.saw.rotation.x += dt * (2 + 46 * b.sp9); R.gun.rotation.y += dt * (b.gs9 || 0); const cl = mix(-.10, .85, P.claw); R.c0.rotation.set(-cl * .85, .55, 0); R.c1.rotation.set(-cl * .85, -.55, 0); R.c2.rotation.set(-cl, PI, 0); R.plL.rotation.z = .25 * P.la; R.plR.rotation.z = -.25 * P.ra; R.core.position.z = AT.core[2] - (b.state === 'down' ? .10 : 0);
@@ -210,12 +214,13 @@ function stage(b) {
   const M5 = { d: 1.5, on() { mv(); radio(t9[1]); }, go(t, dt, o) { o.rp = .7; o.lean = .2; b.sp9 = .5; }, cam(t, u) { return { p: over(a0, 2.3, .7, .75), look: mid(mix(1.1, .85, u)), fov: 62, k: 9 }; } };
   EN.roll(b, seen ? [M2, M3, M4] : [M1, M2, M3, M4, M5]);
 }
-export const film = (b, t, d) => { if (b.state === 'fight') ready(b); const f = EN.film(b, t, d); f.aim = v2.set(b.x, b.vy + 5, b.z); f.r = 6; return f; };
+export const film = (b, t, d) => { if (b.bus9) return BU.film(b, t, d); if (b.state === 'fight') ready(b); const f = EN.film(b, t, d); f.aim = v2.set(b.x, b.vy + 5, b.z); f.r = 6; return f; };
 /* the film can be left at any moment: the box is open and it stands */
 function ready(b) { if (b.rd9) return; b.rd9 = 1; b.dark9 = 0; b.hid9 = 0; if (box && !box.open) { box.g.position.set(b.home9[0], b.vy - .1, b.home9[1]); box.g.rotation.set(0, b.yaw, 0); box.open = 1; } plant(b); }
 
 /* ---- the end: sparks, the pilot leaves, and then the reactor ---- */
 let seat = null; export function farewell(b) {
+  if (b.bus9) return BU.farewell(b);
   loose(b); me.held = null; b.act = null; b.foot9 = null; b.stuck9 = 0; b.away = 0; b.hop9 = 0; b.air9 = 0; b.dt9 = 0; b.home9 = [b.x, b.z]; b.hid9 = 0; plant(b); const S = b.size, mid = y => V(b.x, b.vy + y * S, b.z); let sd = 1, v = 9; for (const s of [1, -1]) { let q = 0; for (const r of [6, 11, 15]) { const x = b.x + sin(b.yaw + .5 * s) * r, z = b.z + cos(b.yaw + .5 * s) * r; q += (free(x, z, 1.5) ? 0 : 1) + max(0, height(x, z) - b.vy - 1.5); } if (q < v) { v = q; sd = s; } }
   EN.roll(b, [{ d: 2.5, cam: (t, u) => ({ p: cam9(b, b.yaw + .5 * sd, mix(13, 11, u), 2), look: mid(mix(1.1, .85, u)), fov: 54, k: 9, roll: .03 * sin(t * 5) }) }, { d: 1.9, on() { radio('This is not in my contract'); }, cam: (t, u) => ({ p: cam9(b, b.yaw - .35 * sd, 13, 1.3), look: mid(1).lerp(seat?.m.position || mid(1.5), .75), fov: 58, k: 10 }) }, { d: 2.8, on() { $('films').innerHTML = ''; }, cam: (t, u) => ({ p: cam9(b, b.yaw + .30 * sd, 18 + 3 * u, 2.6), look: mid(mix(.8, .55, u)), fov: 52, k: 9 }) }]); b.t = 70; return { t: 0, d: 7.2, b, sea: 1 };
 }

@@ -3,7 +3,7 @@ import { S as LA, far } from './laws.js';
 import * as RE from './react.js';
 import { V, clamp, mix, smooth, rnd, height, slide, near, wet, tall, clear, slope } from './island.js';
 import * as A from './sound.js';
-import * as Q from './qte.js'; import * as PN from './pinned.js'; import { shove } from './contact.js';
+import * as Q from './qte.js'; import * as WT from './wits.js'; import * as PN from './pinned.js'; import { shove } from './contact.js';
 import * as EL from './elements.js'; import { PACE } from './rules.js'; import * as PC from './pace.js';
 const sin = Math.sin, cos = Math.cos, hyp = Math.hypot, turn = (a, b) => { let d = (b - a) % 6.28318; if (d > 3.14159) d -= 6.28318; if (d < -3.14159) d += 6.28318; return d; }, to = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 let G, W, C0; export const init = (g, w, c) => { G = g; W = w; C0 = c; };
@@ -97,7 +97,7 @@ export function cat(b, dt, d) {
     if (!K.pride && b.hp < b.max * .2 && !b.ran) { b.ran = 1; b.state = 'flee'; b.t = 6; return; }
     if (b.kind === 'lion' && (b.roar9 = (b.roar9 ?? 4) - dt) < 0 && d < 16) { b.roar9 = rnd(11, 16); b.state = 'stun'; b.t = 1.5; b.rr = 1; A.cry.lion(1); G.shake(.8); G.fx.ring(b.x, b.z, 15, [1, .7, .25], 1); if (d < 15 && !(me.inv > 0)) { G.tire(34); G.say(me.pos, 'WINDED', '#ffd66b', 28, 1.8); } for (const o of pals) o.cool = Math.min(o.cool, .5); return; }
     const R = K.pride ? 4.2 + S : 5 + S, sa = K.pride ? i / Math.max(1, pals.length) * 6.283 + G.time() * .28 : a + 3.1416 + Math.sin(G.time() * .5 + b.home[0]) * 1.1, sx = me.pos.x + sin(sa) * R, sz = me.pos.z + cos(sa) * R, ds = hyp(sx - b.x, sz - b.z), free = hot(pals) < (K.pride ? Math.ceil(pals.length / 2.5) : 1); w = d > R + 5 ? a : Math.atan2(sx - b.x, sz - b.z); v = b.slow > 0 ? .5 : d > R + 5 ? K.run : clamp(ds * 1.8, 0, K.run * .7); if (ds < 1.2) w = a; gape = d < 6 ? .3 : 0;
-    if (b.cool < 0 && free && sees) { if (d < reach + .9) { b.state = 'swipe'; b.t = b.t0 = .58; b.h9 = 0; b.n9 = b.hp < b.max * .5 ? 3 : 2; A.cry[b.kind](.4); } else if (d > 4 && d < 12) { b.state = 'aim'; b.t = .78; b.tx = me.pos.x; b.tz = me.pos.z; b.ring = { x: me.pos.x, z: me.pos.z, r: 1.35 + .5 * S, c: [1, .12, .05], t: 1.25, d: 1.25, hold: 1 }; G.fx.rings.push(b.ring); A.cry[b.kind](.35); } }
+    if (b.cool < 0 && free && sees && WT.turnOf(b, pals)) { if (d < reach + .9) { b.state = 'swipe'; b.t = b.t0 = .58; b.h9 = 0; b.n9 = b.hp < b.max * .5 ? 3 : 2; A.cry[b.kind](.4); } else if (d > 4 && d < 12) { b.state = 'aim'; b.t = .78; b.tx = me.pos.x; b.tz = me.pos.z; b.ring = { x: me.pos.x, z: me.pos.z, r: 1.35 + .5 * S, c: [1, .12, .05], t: 1.25, d: 1.25, hold: 1 }; G.fx.rings.push(b.ring); A.cry[b.kind](.35); } }
   }
   b.crK = to(b.crK || 0, crouch, 9, dt); b.gape = to(b.gape || 0, b.rr && b.state === 'stun' ? 1 : gape, 10, dt); if (b.state !== 'stun') b.rr = 0; b.poK = to(b.poK || 0, 0, 10, dt); const e = turn(b.yaw, w); b.yaw += clamp(e, -1, 1) * dt * (b.state === 'aim' ? 7 : 5); b.look = clamp(turn(b.yaw, a), -1, 1) * (b.state === 'graze' ? 0 : 1); b.speed = to(b.speed, v, 7, dt);
 }

@@ -4,7 +4,7 @@ import { U } from './engine.js';
 import * as DS from './dust.js';
 const IN = .26, { min, max, sin, cos } = Math, rnd = (a, b) => a + Math.random() * (b - a);
 /* at: feet and size. to: which way you look. k: 0 solid and bright, 1 all ghost; between them the wave runs from head to tail. pale: how bright it is behind you by day, in front of the near ground (1 on snow and white sand) and in front of the sea, the sky and the far land */
-const Q = { t: U.time, nt: U.night, li: DS.LI, sd: DS.SD, at: { value: new T.Vector4(0, 0, 0, 1) }, to: { value: new T.Vector2(0, 1) }, k: { value: 0 }, calm: { value: 0 }, pale: { value: new T.Vector2(1, 1) } };
+const Q = { t: U.time, nt: U.night, li: DS.LI, sd: DS.SD, at: { value: new T.Vector4(0, 0, 0, 1) }, to: { value: new T.Vector2(0, 1) }, k: { value: 0 }, calm: { value: 0 }, lo: { value: 1 }, pale: { value: new T.Vector2(1, 1) } };
 const VERT = `#include <common>
 #include <skinning_pars_vertex>
 #include <morphtarget_pars_vertex>
@@ -21,7 +21,7 @@ void main(){
 #include <skinning_vertex>
 #include <project_vertex>
 vN=transformedNormal;vP=mvPosition.xyz;vec3 d=transpose(mat3(viewMatrix))*mvPosition.xyz+cameraPosition-at.xyz;vQ=vec3(dot(d.xz,vec2(to.y,-to.x)),d.y,dot(d.xz,to))/at.w;}`;
-const FRAG = `uniform float t,nt,k,calm,eye;uniform vec2 sd,pale;varying vec3 vN,vP,vQ;
+const FRAG = `uniform float t,nt,k,calm,eye,lo;uniform vec2 sd,pale;varying vec3 vN,vP,vQ;
 float hs(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(1.,0.);return mix(mix(mix(hs(i),hs(i+o.xyy),f.x),mix(hs(i+o.yxy),hs(i+o.xxy),f.x),f.y),mix(mix(hs(i+o.yyx),hs(i+o.xyx),f.x),mix(hs(i+o.yxx),hs(i+o.xxx),f.x),f.y),f.z);}
 void main(){vec3 V=normalize(-vP),N=normalize(vN);float e=1.-abs(dot(N,V)),s=vQ.z,dy=1.-min(nt*1.6,1.),pl=mix(pale.x,max(pale.x,pale.y*max(0.,1.-nt*5.)),smoothstep(-.20,-.07,dot(viewMatrix[1].xyz,-V))),dp=dy*pl,th=clamp(length(fwidth(N))*.9-.15,0.,1.);
@@ -34,7 +34,7 @@ void main(){vec3 V=normalize(-vP),N=normalize(vN);float e=1.-abs(dot(N,V)),s=vQ.
  float p=1.5-3.9*k+(n1-.5)*.5,q=s-p,sol=1.-smoothstep(-.05,.05,q);if(k>.999)sol=0.;
  float d=.55+.45*dot(N,normalize(vec3(sd,.55)));vec3 b=(mix(vec3(.050,.215,.235),vec3(.62,1.06,.95),smoothstep(.22,1.,d))*(.72+.5*veil)+vec3(.40,.72,.68)*rim)*(1.-.35*calm)*mix(vec3(.60,.85,1.10),vec3(1.),dy);c=mix(c,b,sol);a=mix(a,1.,sol);
  float w=exp(-q*q*26.)*step(.001,k)*step(k,.999)*(1.-.6*calm);c+=vec3(.9,1.7,1.55)*w;a=max(a,w);
- c*=a;float gl=max(smoothstep(.34,.78,rim),max(eye,min(1.,w*1.5)));c*=1.+(1.-dy)*(1.-sol)*(1.-gl)*vec3(.7,1.3,2.5);gl_FragColor=vec4(c,mix(mix(.012+.020*veil,.82,gl),a,max(dy,sol)));}`;
+ c*=a;float gl=max(smoothstep(.34,.78,rim),max(eye,min(1.,w*1.5)));c*=1.+(1.-dy)*(1.-sol)*(1.-gl)*vec3(.7,1.3,2.5);gl_FragColor=vec4(c,mix(mix(.012+.020*veil,.82,gl),a,max(dy,sol)))*lo;}`;
 /* alpha is how much light a pixel gives (engine.js, end). By day all of it, or the shading of corners draws dark strokes on thin spikes. At night only the outline gives light, the middle none, or the ground behind you would keep its colour of the day */
 const mats = {}, mat = (key, eye, deep) => mats[key + eye + deep] ||= new T.ShaderMaterial({ uniforms: { ...Q, eye: { value: eye } }, vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, transparent: true, depthWrite: true, colorWrite: !deep, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.SrcAlphaFactor, blendDstAlpha: T.OneFactor });
 const kind = o => (o.isInstancedMesh ? o.instanceColor ? 'c' : 'i' : o.isSkinnedMesh ? 's' : 'p') + (o.morphTargetInfluences?.length || 0) + (o.geometry.morphAttributes.normal ? 'n' : '');
@@ -56,5 +56,11 @@ export function step(body, me, dt, live) {
   mist += dt * (3 + 9 * min(3, me.speed)); while (mist > 1) { mist--; const r = rnd(-1.7, .3) * S, w = rnd(-.26, .26) * S, v = .55 * me.speed; DS.put(x + f * r + g * w, y + rnd(.06, .40) * S, z + g * r - f * w, f * v + rnd(-.2, .2), rnd(0, .25), g * v + rnd(-.2, .2), COL, rnd(.22, .50) * S, rnd(.5, 1.1), DS.VAPOUR, -999, 1.6, .06); }
 }
 const COL = [.34, .80, .74];
+/* the ghost army (army.js): the same look for any other body, with a place and a strength of its own. wear: once after the body is built. fade: every frame, k: how far it has come out of the ground, lo: how much of it is left */
+export function wear(body) {
+  const u = body.gh9 = { at: { value: new T.Vector4(0, 0, 0, 1) }, to: { value: new T.Vector2(0, 1) }, k: { value: 1 }, lo: { value: 0 }, pale: Q.pale }, own = {}; body.g.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; if (o.isInstancedMesh || o.material.transparent || o.material.blending === T.AdditiveBlending) { o.visible = false; o.no9 = 1; return; } const k = kind(o), e = body.eyes?.includes(o) ? 1 : 0, m = own[k + e] ||= (() => { const q = mat(k, e, 0).clone(); q.uniforms = { ...Q, ...u, eye: { value: e } }; q.blendSrcAlpha = U.night.value > .3 ? T.SrcAlphaFactor : T.OneFactor; return q; })(); o.material = m; o.castShadow = o.receiveShadow = false; o.renderOrder = 2.55; }); body.own9 = own;
+}
+export function fade(body, k, lo) { const u = body.gh9, g = body.g, S = g.scale.x; u.at.value.set(g.position.x, g.position.y, g.position.z, S); u.to.value.set(sin(g.rotation.y), Math.cos(g.rotation.y)); u.lo.value = k * lo; }
+export const shed = body => { for (const k in body.own9) body.own9[k].dispose(); body.own9 = null; };
 /* one of each, for warm.js: behind the title every version of the look is drawn once */
 export function warm(bodies) { const seen = {}, out = []; for (const b of bodies) b.g.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; const k = kind(o); if (seen[k]) return; seen[k] = 1; let q; if (o.isSkinnedMesh) { q = new T.SkinnedMesh(o.geometry, mat(k, 0, 0)); q.bind(o.skeleton, new T.Matrix4()); } else if (o.isInstancedMesh) { q = new T.InstancedMesh(o.geometry, mat(k, 0, 0), 1); q.setMatrixAt(0, new T.Matrix4()); if (o.instanceColor) q.instanceColor = o.instanceColor; } else q = new T.Mesh(o.geometry, mat(k, 0, 0)); out.push(q); }); return out; }

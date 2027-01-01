@@ -1,5 +1,5 @@
 // Enemies that come to you. Champions: one big animal with a name and one or two tricks you can see, and relics when it falls. Raptors: they hunt in threes to fives, circle, and jump from two sides. False eggs.
-import * as VG from './voyage.js';
+import * as VG from './voyage.js'; import * as WT from './wits.js';
 import * as A from './sound.js';
 import * as BE from './beam.js';
 import * as C0 from './titan.js';
@@ -67,7 +67,7 @@ export function raptor(b, dt, d) {
   else {
     if (!sees) { if ((b.lost = (b.lost || 0) + dt) > 2) { b.state = 'graze'; b.lost = 0; } } else b.lost = 0; if (b.hop9 > 0) { b.hop9 -= dt; const s = slide(b.x, b.z, -sin(a + b.sp9 * .8) * 9 * dt, -cos(a + b.sp9 * .8) * 9 * dt, .35, .5); b.x = s[0]; b.z = s[1]; b.lift = sin(clamp(1 - b.hop9 / .35) * 3.14) * .5; }
     const i = pals.indexOf(b), R = 5.6 + 1.2 * S, sa = i / max(1, pals.length) * 6.283 + G.time() * .55 * (pals[0]?.sp9 || 1), sx = me.pos.x + sin(sa) * R, sz = me.pos.z + cos(sa) * R, ds = hyp(sx - b.x, sz - b.z); if (wet(sx, sz) > .3 && i === 0) b.sp9 *= -1; w = d > R + 6 ? a : atan2(sx - b.x, sz - b.z); v = d > R + 6 ? b.K.run : clamp(ds * 2.2, 1.5, b.K.run); if (ds < .9) w = a;
-    if (b.cool < 0 && sees && hot < (pals.length > 3 && me.form > 2 ? 2 : 1 + (rnd() < dt * .8 && pals.length > 2)) && d > 2.2 && d < R + 4) { b.state = 'aim'; b.feint = me.form > 1 && rnd() < .24 ? 1 : 0; b.t = b.feint ? .30 : .56; b.tx = me.pos.x; b.tz = me.pos.z; b.ring = { x: b.tx, z: b.tz, r: 1.1 + .5 * S, c: [1, .12, .05], t: 1.2, d: 1.2, hold: 1 }; fx.rings.push(b.ring); } }
+    if (b.cool < 0 && sees && WT.turnOf(b, pals) && hot < (pals.length > 3 && me.form > 2 ? 2 : 1 + (rnd() < dt * .8 && pals.length > 2)) && d > 2.2 && d < R + 4) { b.state = 'aim'; b.feint = me.form > 1 && rnd() < .24 ? 1 : 0; b.t = b.feint ? .30 : .56; b.tx = me.pos.x; b.tz = me.pos.z; b.ring = { x: b.tx, z: b.tz, r: 1.1 + .5 * S, c: [1, .12, .05], t: 1.2, d: 1.2, hold: 1 }; fx.rings.push(b.ring); } }
   for (const k in T0) P[k] = to(P[k] || 0, T0[k], 13, dt); b.yaw += clamp(turn(b.yaw, w), -1, 1) * dt * (b.state === 'aim' ? 9 : 6); b.speed = to(b.speed, v, 7, dt);
 }
 
