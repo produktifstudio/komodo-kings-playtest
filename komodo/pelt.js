@@ -69,24 +69,56 @@ void wild9(inout vec3 c,vec3 w,float h){
   if(wE9.x<1.5){ // ember: coal. The cracks open where the limbs work, thin ones run off from them, soot lies along them and the fire in them breathes
     vec4 v=wx9(p*3.1+.17,w);z=smoothstep(.42,.70,n+.30*leg+.16*sp);float br=smoothstep(.36,.56,v.g),e=max(mix(.035,.16,z)*mix(.30,1.35,v.g),min(.36,fw*11.)*z*br),k=(1.-smoothstep(e*.30,e,t.r))*mix(.12,1.,br),i=(1.-smoothstep(.03,.13,v.r))*smoothstep(.55,.10,t.r)*.55;m=max(k,i)*smoothstep(.0,.35,z)*(1.-.8*fc);float so=(1.-smoothstep(.0,.60,t.r))*z;
     if(wK9.w>.5){a*=.66;m=smoothstep(.35,.95,S)*mix(.55,1.,smoothstep(.2,.7,t.g))*mix(1.,.40+.60*z,nt9);so=S;k=m*.8*z;}a=mix(a,D*.5,so*.8);a=mix(a,mix(vec3(.26,.035,.008),vec3(.60,.17,.02),smoothstep(.35,.95,k)),m*.9);float pu=.60+.40*sin(kTime*1.4+n*17.+s*40.);g=((m*.55+k*k*.75)*pu*(.35+.65*near)*(.25+.75*z)+smoothstep(.90,1.,leg)*.30)*mix(1.,1.7,nt9);wG9+=vec3(1.,.62,.16)*k*k*k*pu*z*near*.55*day*wE9.z;
+#ifdef FINE9
+    pe9=-k*2.;
+#endif
+
   }else if(wE9.x<2.5){ // frost: snow lies on everything that looks up and runs down the flanks in tongues, under it the coat is slate, below the knee it is ice
     float d=wx9(vec3(p.x*2.2,p.y*.55,p.z*2.6),w).g;m=smoothstep(.02,.44,vRn.y*.95+(d-.5)*.62+(t.g-.5)*.50+(h-.5)*.55+.25*sp-.34*leg-.04+.16*S);a=mix(a,wP9[2]*(.74+.42*h),m*(1.-.6*S));a*=mix(1.,.72,(1.-m)*smoothstep(.30,-.35,vRn.y)*(1.-leg));
     a=mix(a,wP9[4]*(.7+.5*h),smoothstep(.42,.9,leg)*.75);wR9=vec2(.34,max(hn,hoof));g=smoothstep(.55,1.,leg)*.10*nt9;
+#ifdef FINE9
+    pe9=m*1.6;
+#endif
+
     float k=fract(sin(dot(floor(vR*150.),vec3(12.99,78.23,37.72)))*43758.5);k=step(.985,k)*pow(max(0.,sin(k*900.+vViewPosition.x*9.+vViewPosition.y*7.+vViewPosition.z*3.)),6.);wG9+=vec3(.75,.9,1.)*k*m*smoothstep(9.,3.,length(vViewPosition))*.8;
   }else if(wE9.x<3.5){ // storm: a cloud, and one bolt after another that runs from the shoulder to the tail
     a*=mix(.62,1.42,smoothstep(.22,.78,t.g*.7+u.g*.3))*mix(vec3(.84,1.,1.30),vec3(1.),nt9);z=smoothstep(.26,.66,n+.22*sp+.12*leg);float y=wx9(p*.92+.21,w).a,e=max(mix(.018,.062,z),min(.26,fw*10.)*z),i=(1.-smoothstep(.02,.06,wx9(p*2.5+.4,w).a))*smoothstep(.30,.03,y);m=1.-smoothstep(e*.40,e,y);if(wK9.w>.5){a=mix(a*.8,D,S*.9);m=max(m*.45*(1.-S),smoothstep(.70,1.,S)*(1.-smoothstep(.02,.09,wx9(p*1.5+.7,w).a)));}m=max(m,i*.55*(1.-S))*(.25+.75*z);a=mix(a,vec3(.40,.68,.92),m*.80);a+=vec3(.012,.040,.070)*(1.-smoothstep(.0,.30,y))*z;
     float r=fract(kTime*.31+s*7.),f=step(.42,fract(sin(floor(kTime*13.)+s*71.)*437.58)),b=exp(-pow(abs(vR.z*wK9.x+1.1-r*2.6)*3.2,2.));g=m*(.30+2.8*b*f)*(.4+.6*near);
   }else if(wE9.x<4.5){ // venom: the wet skin of a poison frog, acid green with black spots, thick on the back and gone at the belly
-    float y=wx9(p*1.25+.13,w).b+(n-.5)*.30+(t.g-.5)*.34;z=smoothstep(.10,.62,n*.30+.50*vRn.y+.25*sp-.15*leg+.42);float k=smoothstep(.16,.24,y),r=smoothstep(.02,.14,y)*(1.-k);if(wK9.w<.5){k*=1.-fc;r*=1.-fc;}if(wK9.w>.5){a*=.8;k=S;r=0.;z=1.;}r*=1.-far*.6;a*=mix(.80,1.18,t.g);a=mix(a,vec3(.40,.44,.10)*(.7+.6*h),r*z*.7);a=mix(a,D*.75,k*z*.94);g=r*z*mix(.02,.55,nt9);wR9=vec2(.36,.60+.30*k*z);
+    
+#ifdef FINE9
+    float y=wx9(p*1.85+.13,w).b+(n-.5)*.34+(t.g-.5)*.30+(h-.5)*.20;
+#else
+    float y=wx9(p*1.25+.13,w).b+(n-.5)*.30+(t.g-.5)*.34;
+#endif
+    z=smoothstep(.10,.62,n*.30+.50*vRn.y+.25*sp-.15*leg+.42);float k=smoothstep(.16,.24,y),r=smoothstep(.02,.14,y)*(1.-k);
+#ifdef FINE9
+    k=smoothstep(.09,.36,y);r=smoothstep(-.16,.12,y)*(1.-k)*.42; // soft edges
+#endif
+    if(wK9.w<.5){k*=1.-fc;r*=1.-fc;}if(wK9.w>.5){a*=.8;k=S;r=0.;z=1.;}r*=1.-far*.6;a*=mix(.80,1.18,t.g);a=mix(a,vec3(.40,.44,.10)*(.7+.6*h),r*z*.7);
+#ifdef FINE9
+    pe9=(k*1.5-r)*z;a=mix(a,mix(D*.9,G*.22,.45*smoothstep(.45,.75,t.g)),k*z*.90);
+#else
+    a=mix(a,D*.75,k*z*.94);
+#endif
+    g=r*z*mix(.02,.55,nt9);wR9=vec2(.36,.60+.30*k*z);
   }else if(wE9.x<5.5){ // void: violet clouds in the black, stars in two sizes, legs that fade away, a rim of light
     a=mix(a,vec3(.016,.012,.12),smoothstep(.42,.75,n)*.70);a=mix(a,vec3(.006,.040,.13),smoothstep(.52,.82,t.g)*.60);a=mix(a,D*.5,max(leg*.8,S*.8));vec3 k=floor(vR*62.),e=floor(vR*27.);float i=fract(sin(dot(k,vec3(12.99,78.23,37.72)))*43758.5),j=fract(sin(dot(e,vec3(39.3,11.1,83.1)))*24634.6);
     float x=smoothstep(.45,.1,length(fract(vR*62.)-.5))*step(.962,i),y=smoothstep(.30,.0,length(fract(vR*27.)-.5))*step(.955,j);g=(x*.7+y*1.1*(.55+.45*sin(kTime*2.6+j*300.)))*near*(1.-hn);wG9+=vec3(.78,.78,1.)*g*mix(.7,1.,nt9);g*=.3;wF9=.55;
   }else if(wE9.x<6.5){ // spirit: gold drawn on ivory with a thin pen, line beside line, like the rings in wood
     float y=n*8.+t.g*.7,f=fract(y),e=max(fwidth(y),.02);z=smoothstep(.16,.42,u.r*.42+.24*sp+.30*leg+.20*vRn.y+.08)*(1.-smoothstep(.16,.42,e));m=(1.-smoothstep(e*.7+.04,e*1.8+.07,min(f,1.-f)))*z*(1.-.7*fc);if(wK9.w>.5)m=max(m*.4,S);a=mix(a,vec3(.40,.20,.035),m*.85);a=mix(a,wP9[2],.18*(1.-m));g=m*mix(.05,.95,nt9)*(.8+.2*sin(kTime*1.1+n*9.));wR9=vec2(.34,max(m,max(hn,hoof)));wF9=.05;
   }else if(wE9.x>7.5){ // warded: plates of dull iron with dark seams, worn bright where the body is round
-    z=smoothstep(.05,.0,wx9(p*1.9+.6,w).r);a*=mix(.62,1.25,t.g)*(.80+.45*smoothstep(.15,.9,vRn.y)+.35*sp)*mix(vec3(.80,1.,1.42),vec3(1.),nt9);a=mix(a,D*.35,z);a=mix(a,vec3(.16,.085,.045),smoothstep(.62,.92,u.g)*.35);wR9=vec2(mix(.34,.62,t.g)+z*.3,1.);if(wK9.w>.5)a=mix(a*.55,D*.5,S*.7);
+    z=smoothstep(.05,.0,wx9(p*1.9+.6,w).r);a*=mix(.62,1.25,t.g)*(.80+.45*smoothstep(.15,.9,vRn.y)+.35*sp)*mix(vec3(.80,1.,1.42),vec3(1.),nt9);
+#ifdef FINE9
+    pe9=-z*1.8;
+#endif
+    a=mix(a,D*.35,z);a=mix(a,vec3(.16,.085,.045),smoothstep(.62,.92,u.g)*.35);wR9=vec2(mix(.34,.62,t.g)+z*.3,1.);if(wK9.w>.5)a=mix(a*.55,D*.5,S*.7);
   }else{ // beast: torn black stripes over the back, a black mane, socks of old blood
-    float y=vR.z*wK9.x*30.+(t.g-.5)*7.+(n-.5)*5.+vR.y*wK9.x*4.;m=smoothstep(.10,.62,sin(y)+.35*sin(y*.53+s*9.)-.15)*smoothstep(-.75,.10,vRn.y+.7*(t.g-.35))*(1.-leg);m=max(m,smoothstep(.22,.66,sp+(t.g-.5)*.55))*(1.-fc);if(wK9.w>.5)m=max(m*.25,S);a=mix(a,D,m*.92);a=mix(a,D*1.4,smoothstep(.15,.75,leg)*.85);g=m*(1.-smoothstep(.02,.10,t.r))*(.09+.50*nt9);
+    float y=vR.z*wK9.x*30.+(t.g-.5)*7.+(n-.5)*5.+vR.y*wK9.x*4.;
+#ifdef FINE9
+    y=vR.z*wK9.x*44.+(t.g-.5)*4.5+(n-.5)*6.+vR.y*wK9.x*5.+(h-.5)*3.;
+#endif
+    m=smoothstep(.10,.62,sin(y)+.35*sin(y*.53+s*9.)-.15)*smoothstep(-.75,.10,vRn.y+.7*(t.g-.35))*(1.-leg);m=max(m,smoothstep(.22,.66,sp+(t.g-.5)*.55))*(1.-fc);if(wK9.w>.5)m=max(m*.25,S);a=mix(a,D,m*.92);a=mix(a,D*1.4,smoothstep(.15,.75,leg)*.85);g=m*(1.-smoothstep(.02,.10,t.r))*(.09+.50*nt9);
   }
   vec3 H=wP9[4]*(.62+.75*h);a=mix(a,mix(H,G*.62+.10,tip*tip*wH9.x),hn);a=mix(a,H,hoof*(wK9.w>.5?.45:.85));a=mix(a,mix(D,G*.55,wH9.x*.8),tl*.8*(1.-.5*S));
   g+=(tip*tip*tip*hn+tl*tl*.35)*wH9.y;wG9+=G*g*day*wE9.z;wF9=wF9*min(1.,wE9.z)*day+smoothstep(1.4,1.62,wE9.z)*mix(.55,.95,nt9);c=mix(c,a,wE9.y);wR9.y*=wE9.y;}`,

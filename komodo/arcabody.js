@@ -98,7 +98,7 @@ export function shape() {
 }
 /* ---- old temple stone: blocks, dents, moss where rain lies, and light in the cracks ---- */
 export const skin = { eye: { value: new T.Vector3(1, 0, 0) }, palm: { value: new T.Vector2(.4, .4) }, core: { value: 1 }, crack: { value: new T.Vector3() }, hit: { value: new T.Vector3() }, hot: { value: new T.Color(1, .62, .16) }, tint: { value: new T.Color(1, 1, 1) }, moss: { value: 1 } };
-let stoneM = null; export const stone = () => stoneM ||= lit(new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0 }), s => {
+let stoneM = null; export const stone = () => stoneM ||= lit(Object.assign(new T.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0 }), { userData: { edge: .8 } }), s => {
   Object.assign(s.uniforms, { eye9: skin.eye, palm9: skin.palm, core9: skin.core, crk9: skin.crack, hit9: skin.hit, hot9: skin.hot, tnt9: skin.tint, mos9: skin.moss, kTime: U.time });
   s.uniforms.pic9 = { value: tex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 a9;varying vec3 vO9,vA9,vU9;varying vec2 vC9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO9=position;vA9=a9;vC9=uv;').replace('#include <project_vertex>', '#include <project_vertex>\nvU9=normalize((transpose(viewMatrix)*vec4(transformedNormal,0.)).xyz);');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>

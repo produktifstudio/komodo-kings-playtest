@@ -198,9 +198,9 @@ function shade(P, N, I, n) {
 /* ---------- its paint: lacquer with a clear sheen on plates, bare metal on rams, real fire behind the bars ---------- */
 export const fire = { value: new T.Vector3(4.2, .95, .07) }; /* the light of the furnace and of all seams */
 export function lacquer() {
-  const m = coat({ a: 0xffffff, grime: .42, low: .30 }, { value: 0 }, { vertexColors: true, roughness: .40, metalness: .25, envMapIntensity: 1.15 }), f = m.onBeforeCompile, key = m.customProgramCacheKey;
+  const m = coat({ a: 0xffffff, grime: .55, low: .55, used: 1 }, { value: 0 }, { vertexColors: true, roughness: .40, metalness: .25, envMapIntensity: 1.15 }), f = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.uniforms.kFire9 = fire; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 g9,q9;varying vec4 vG9,vQ9;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG9=g9;vQ9=q9;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vG9,vQ9;uniform vec3 kFire9;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vG9,vQ9;uniform vec3 kFire9;').replace('/*rim*/0.', '(vQ9.z>.01?1.-smoothstep(.0,.075,min(min(vQ9.x,vQ9.z-vQ9.x),min(vQ9.y,vQ9.w-vQ9.y))):0.)')
       /* drawn on every plate, a fixed way in from its rim: a seam with a light lower lip, a row of bolts, one or two cuts across. Warning paint gets its stripes */
       .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
       float sm9=0.;if(vQ9.z>.01){vec2 a=vQ9.xy,L=vQ9.zw,d=min(a,L-a);float e=min(d.x,d.y),w=fwidth(e)+.0004,k=tkh(vec3(floor(L*997.),3.)),m=min(L.x,L.y);
@@ -211,7 +211,7 @@ export function lacquer() {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nfloat ao9=vG9.x*vG9.x*(1.6-.6*vG9.x);roughnessFactor=mix(roughnessFactor,.30+.18*c9,vG9.z*(1.-mu9));metalnessFactor=mix(metalnessFactor,.92,vG9.z*(1.-mu9));roughnessFactor=mix(.9,roughnessFactor,.35+.65*ao9);{vec3 dn9=fwidth(vNormal);roughnessFactor=max(roughnessFactor,min(1.,dot(dn9,dn9)*2.5));}diffuseColor.rgb*=mix(.16,1.,ao9);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.46,.38),(1.-ao9)*.6);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vG9.y>.5){diffuseColor.rgb=vec3(0.);float h9=.62+.38*tkn(p9*9.+vec3(0.,-kTm9*1.9,0.))+.35*tkn(p9*23.+vec3(0.,-kTm9*3.1,0.));totalEmissiveRadiance+=kFire9*h9*h9*(1.-kBurn9*.96);}')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{reflectedLight.indirectSpecular*=mix(.12,1.,ao9);reflectedLight.indirectDiffuse*=mix(.45,1.,ao9);\nreflectedLight.directSpecular=clamp(reflectedLight.directSpecular,0.,1.1)*mix(.1,1.,ao9);reflectedLight.indirectSpecular=clamp(reflectedLight.indirectSpecular,0.,1.3);/* no single picture point brighter than the plate round it */}')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(vG9.y>.5)gl_FragColor.a=max(gl_FragColor.a,1.+.333*min(3.,kFire9.x));'); };
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif(!(dot(gl_FragColor.rgb,gl_FragColor.rgb)<1e9))gl_FragColor.rgb=vec3(.02);gl_FragColor.rgb=clamp(gl_FragColor.rgb,-30.,80.);if(vG9.y>.5)gl_FragColor.a=max(gl_FragColor.a,1.+.333*min(3.,kFire9.x));'); };
   m.customProgramCacheKey = () => key.call(m) + 'kb'; return m;
 }
 
